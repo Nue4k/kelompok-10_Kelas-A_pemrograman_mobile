@@ -1,0 +1,57 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../features/home/home_page.dart';
+import '../../features/team/team_page.dart';
+import '../../features/workspace/workspace_list_page.dart';
+import '../../shared/widgets/main_shell.dart';
+
+/// Daftar path halaman. Tambahkan route baru di sini per fitur.
+abstract final class AppRoutes {
+  static const home = '/beranda';
+  static const workspace = '/workspace';
+  static const team = '/tim';
+}
+
+final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
+
+/// Halaman yang memakai bottom nav dimasukkan ke salah satu branch.
+/// Halaman full-screen (tanpa bottom nav) dipasang dengan
+/// `parentNavigatorKey: _rootNavigatorKey`.
+GoRouter createAppRouter() {
+  return GoRouter(
+    navigatorKey: _rootNavigatorKey,
+    initialLocation: AppRoutes.home,
+    routes: [
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) => MainShell(navigationShell: shell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.home,
+                builder: (context, state) => const HomePage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.workspace,
+                builder: (context, state) => const WorkspaceListPage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.team,
+                builder: (context, state) => const TeamPage(),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ],
+  );
+}

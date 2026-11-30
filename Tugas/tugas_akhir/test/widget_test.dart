@@ -1,30 +1,71 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
+import 'package:creaflow/app.dart';
+import 'package:creaflow/data/models/models.dart';
+import 'package:creaflow/providers/project_provider.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:tugas_akhir/main.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  setUpAll(() => initializeDateFormatting('id_ID'));
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  testWidgets('Bottom navigation berpindah antar tab', (tester) async {
+    await tester.pumpWidget(const CreaFlowApp(useGoogleFonts: false));
+    await tester.pumpAndSettle();
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    expect(find.text('Beranda'), findsOneWidget);
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    await tester.tap(find.byTooltip('Workspace'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Halaman Workspace'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Tim'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Halaman Tim'), findsOneWidget);
+  });
+
+  group('ProjectProvider', () {
+    test('kirim progres mengubah status tugas menjadi Review', () {
+      final p = ProjectProvider();
+      final task = p.tasks.firstWhere((t) => t.status == TaskStatus.inProgress);
+
+      p.addSubmission(
+        taskId: task.id,
+        authorId: 'u-zilfany',
+        title: 'Preview 03',
+        link: 'https://example.com',
+      );
+
+      expect(p.taskById(task.id)!.status, TaskStatus.review);
+      expect(p.activities.first.type, ActivityType.submissionSent);
+    });
+
+    test(
+      'revisi mengembalikan tugas ke Dikerjakan, disetujui jadi Selesai',
+      () {
+        final p = ProjectProvider();
+        final s = p.addSubmission(
+          taskId: 't-pamflet',
+          authorId: 'u-zilfany',
+          title: 'Preview 03',
+          link: 'https://example.com',
+        );
+
+        p.reviewSubmission(
+          submissionId: s.id,
+          reviewerId: 'u-pm',
+          status: ReviewStatus.revision,
+          message: 'Perbaiki warna',
+        );
+        expect(p.taskById('t-pamflet')!.status, TaskStatus.inProgress);
+
+        p.reviewSubmission(
+          submissionId: s.id,
+          reviewerId: 'u-pm',
+          status: ReviewStatus.approved,
+        );
+        final task = p.taskById('t-pamflet')!;
+        expect(task.status, TaskStatus.done);
+        expect(task.progress, 1);
+      },
+    );
   });
 }
