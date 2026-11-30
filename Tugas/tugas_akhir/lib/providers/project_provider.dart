@@ -32,6 +32,17 @@ class ProjectProvider extends ChangeNotifier {
   Workspace? workspaceById(String id) =>
       _workspaces.where((w) => w.id == id).firstOrNull;
 
+  /// Cek nama workspace sudah dipakai (tidak peka huruf besar/kecil & spasi).
+  bool isWorkspaceNameTaken(String name) {
+    final key = name.trim().toLowerCase();
+    return _workspaces.any((w) => w.name.trim().toLowerCase() == key);
+  }
+
+  /// Jumlah tugas yang masih berjalan di sebuah workspace.
+  int activeTaskCount(String workspaceId) => _tasks
+      .where((t) => t.workspaceId == workspaceId && t.status.isActive)
+      .length;
+
   Workspace addWorkspace({
     required String name,
     String description = '',

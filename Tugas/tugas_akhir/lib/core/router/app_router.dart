@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../features/home/home_page.dart';
 import '../../features/notifications/notifications_page.dart';
 import '../../features/team/team_page.dart';
+import '../../features/workspace/new_workspace_page.dart';
 import '../../features/workspace/workspace_list_page.dart';
 import '../../shared/widgets/main_shell.dart';
 
@@ -12,6 +13,7 @@ abstract final class AppRoutes {
   static const home = '/beranda';
   static const notifications = '/beranda/notifikasi';
   static const workspace = '/workspace';
+  static const newWorkspace = '/workspace/baru';
   static const team = '/tim';
 }
 
@@ -48,6 +50,12 @@ GoRouter createAppRouter() {
               GoRoute(
                 path: AppRoutes.workspace,
                 builder: (context, state) => const WorkspaceListPage(),
+                routes: [
+                  GoRoute(
+                    path: 'baru',
+                    builder: (context, state) => const NewWorkspacePage(),
+                  ),
+                ],
               ),
             ],
           ),
