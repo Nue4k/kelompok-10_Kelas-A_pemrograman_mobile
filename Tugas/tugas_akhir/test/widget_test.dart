@@ -2,6 +2,9 @@ import 'package:creaflow/app.dart';
 import 'package:creaflow/data/models/models.dart';
 import 'package:creaflow/features/home/home_page.dart';
 import 'package:creaflow/features/notifications/notifications_page.dart';
+import 'package:creaflow/features/workspace/new_workspace_page.dart';
+import 'package:creaflow/features/workspace/widgets/workspace_card.dart';
+import 'package:creaflow/features/workspace/workspace_list_page.dart';
 import 'package:creaflow/shared/widgets/activity_tile.dart';
 import 'package:creaflow/providers/project_provider.dart';
 import 'package:creaflow/providers/session_provider.dart';
@@ -26,7 +29,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Workspace'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Halaman Workspace'), findsOneWidget);
+    expect(find.byType(WorkspaceListPage), findsOneWidget);
 
     await tester.tap(find.byTooltip('Tim'));
     await tester.pumpAndSettle();
@@ -117,6 +120,113 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(NotificationsPage), findsNothing);
       expect(bellBadge(tester).isLabelVisible, isFalse);
+    });
+  });
+
+  group('Workspace', () {
+    Future<void> openWorkspaceTab(WidgetTester tester) async {
+      await tester.pumpWidget(const CreaFlowApp(useGoogleFonts: false));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Workspace'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('menampilkan semua workspace dan bisa dicari', (tester) async {
+      await openWorkspaceTab(tester);
+      expect(find.byType(WorkspaceCard), findsNWidgets(4));
+
+      await tester.enterText(find.byType(TextField), 'sepatu');
+      await tester.pumpAndSettle();
+      expect(find.byType(WorkspaceCard), findsOneWidget);
+      expect(find.text('4am Cays'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'tidak ada');
+      await tester.pumpAndSettle();
+      expect(find.byType(WorkspaceCard), findsNothing);
+      expect(find.textContaining('Tidak ada workspace'), findsOneWidget);
+    });
+
+    testWidgets('PM membuat workspace baru', (tester) async {
+      await openWorkspaceTab(tester);
+
+      await tester.tap(find.byTooltip('Tambah workspace'));
+      await tester.pumpAndSettle();
+      expect(find.byType(NewWorkspacePage), findsOneWidget);
+
+      final fields = find.descendant(
+        of: find.byType(NewWorkspacePage),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(fields.at(0), 'Kopi Senja');
+      await tester.enterText(fields.at(1), 'Kedai kopi');
+      await tester.pump();
+      await tester.tap(find.text('Buat'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(NewWorkspacePage), findsNothing);
+      expect(find.byType(WorkspaceCard), findsNWidgets(5));
+      expect(find.text('Kopi Senja'), findsOneWidget);
+      expect(find.textContaining('berhasil dibuat'), findsOneWidget);
+    });
+
+    testWidgets('nama workspace tidak boleh duplikat', (tester) async {
+      await openWorkspaceTab(tester);
+      await tester.tap(find.byTooltip('Tambah workspace'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find
+            .descendant(
+              of: find.byType(NewWorkspacePage),
+              matching: find.byType(TextField),
+            )
+            .first,
+        '  rice project ',
+      );
+      await tester.pump();
+      await tester.tap(find.text('Buat'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(NewWorkspacePage), findsOneWidget);
+      expect(find.textContaining('sudah ada'), findsOneWidget);
+    });
+
+    testWidgets('keluar saat form terisi meminta konfirmasi', (tester) async {
+      await openWorkspaceTab(tester);
+      await tester.tap(find.byTooltip('Tambah workspace'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find
+            .descendant(
+              of: find.byType(NewWorkspacePage),
+              matching: find.byType(TextField),
+            )
+            .first,
+        'Draft',
+      );
+      await tester.pump();
+      await tester.tap(find.byTooltip('Kembali'));
+      await tester.pumpAndSettle();
+      expect(find.text('Buang perubahan?'), findsOneWidget);
+
+      await tester.tap(find.text('Buang'));
+      await tester.pumpAndSettle();
+      expect(find.byType(NewWorkspacePage), findsNothing);
+      expect(find.byType(WorkspaceCard), findsNWidgets(4));
+    });
+
+    testWidgets('anggota tim tidak melihat tombol tambah', (tester) async {
+      await tester.pumpWidget(const CreaFlowApp(useGoogleFonts: false));
+      await tester.pumpAndSettle();
+      tester
+          .element(find.byType(HomePage))
+          .read<SessionProvider>()
+          .switchRole();
+      await tester.tap(find.byTooltip('Workspace'));
+      await tester.pumpAndSettle();
+
+      expect(find.byTooltip('Tambah workspace'), findsNothing);
     });
   });
 
