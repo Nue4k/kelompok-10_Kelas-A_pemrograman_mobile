@@ -18,6 +18,10 @@ abstract final class DummyData {
     name: 'Rice Project',
     tagline: 'Agensi Kreatif',
     joinCode: 'RICE-7K2Q',
+    description:
+        'Rice Project adalah sebuah agensi kreatif yang bergerak pada bidang '
+        'Design Visual maupun Branding untuk UMKM',
+    ownerId: pmId,
   );
 
   // ---------------------------------------------------------------- Pengguna
@@ -32,24 +36,36 @@ abstract final class DummyData {
       name: 'Nadia Prameswari',
       role: UserRole.projectManager,
       jobTitle: 'Project Manager',
+      email: 'nadia@riceproject.id',
+      phone: '081234567890',
+      agencyId: 'ag-1',
     ),
     AppUser(
       id: zilfanyId,
       name: "Zilfany Nur A'Athifa",
       role: UserRole.member,
       jobTitle: 'Desainer Grafis',
+      email: 'zilfany@riceproject.id',
+      phone: '081234567891',
+      agencyId: 'ag-1',
     ),
     AppUser(
       id: tyasId,
       name: 'Tyas',
       role: UserRole.member,
       jobTitle: 'Ilustrator',
+      email: 'tyas@riceproject.id',
+      phone: '081234567892',
+      agencyId: 'ag-1',
     ),
     AppUser(
       id: rafiId,
       name: 'Rafi Ramadhan',
       role: UserRole.member,
       jobTitle: 'Video Editor',
+      email: 'rafi@riceproject.id',
+      phone: '081234567893',
+      agencyId: 'ag-1',
     ),
   ];
 
@@ -59,6 +75,7 @@ abstract final class DummyData {
       id: 'ws-rice',
       name: 'Rice Project',
       description: 'Agensi kreatif',
+      accentIndex: 0,
       accent: AppColors.workspaceAccents[0],
       createdAt: _day(-60),
     ),
@@ -66,6 +83,7 @@ abstract final class DummyData {
       id: 'ws-4am',
       name: '4am Cays',
       description: 'Cuci Sepatu',
+      accentIndex: 1,
       accent: AppColors.workspaceAccents[1],
       createdAt: _day(-40),
     ),
@@ -73,6 +91,7 @@ abstract final class DummyData {
       id: 'ws-vancastra',
       name: 'Vancastra',
       description: 'Brand fashion lokal',
+      accentIndex: 2,
       accent: AppColors.workspaceAccents[2],
       createdAt: _day(-30),
     ),
@@ -80,6 +99,7 @@ abstract final class DummyData {
       id: 'ws-paskib',
       name: 'Paskib SMAGA',
       description: 'Ekstrakurikuler sekolah',
+      accentIndex: 3,
       accent: AppColors.workspaceAccents[3],
       createdAt: _day(-20),
     ),
