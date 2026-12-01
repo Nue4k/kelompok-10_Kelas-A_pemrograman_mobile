@@ -4,11 +4,11 @@ import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../providers/project_provider.dart';
 import '../../../providers/session_provider.dart';
-import '../../../shared/widgets/user_avatar.dart';
 
-/// Bottom sheet info agensi: kode bergabung untuk dibagikan ke anggota,
-/// akun yang sedang dipakai, dan tombol ganti peran (mode demo).
+/// Bottom sheet profil agensi: banner, identitas, statistik, dan kode
+/// bergabung untuk dibagikan ke anggota.
 Future<void> showAgencyInfoSheet(BuildContext context) {
   return showModalBottomSheet<void>(
     context: context,
@@ -23,27 +23,95 @@ Future<void> showAgencyInfoSheet(BuildContext context) {
 class _AgencyInfoSheet extends StatelessWidget {
   const _AgencyInfoSheet();
 
+  /// Deskripsi agensi belum ada di model, jadi dipakai teks contoh.
+  static const _placeholderDescription =
+      'Rice Project adalah sebuah agensi kreatif yang bergerak pada bidang '
+      'Design Visual maupun Branding untuk UMKM';
+
   @override
   Widget build(BuildContext context) {
     final session = context.watch<SessionProvider>();
+    final project = context.watch<ProjectProvider>();
     final agency = session.agency;
-    final user = session.currentUser;
+
+    final workspaces = project.workspaces;
+    final activeCount = workspaces
+        .where((w) => project.activeTaskCount(w.id) > 0)
+        .length;
 
     return SafeArea(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            const _AgencyBanner(),
+            const SizedBox(height: 12),
             Text(
               agency.name,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
             ),
-            Text(agency.tagline, style: AppTextStyles.caption),
+            const SizedBox(height: 2),
+            Text(agency.tagline, style: AppTextStyles.body),
+            const SizedBox(height: 12),
+            const Text(
+              _placeholderDescription,
+              style: TextStyle(
+                fontSize: 12.5,
+                height: 1.45,
+                color: AppColors.textSecondary,
+              ),
+            ),
             const SizedBox(height: 16),
-
-            // Kode bergabung
+            Row(
+              children: [
+                Expanded(
+                  child: _StatCard(
+                    icon: Icons.grid_view_rounded,
+                    label: 'Total Project',
+                    value: workspaces.length,
+                    color: AppColors.done,
+                    background: AppColors.doneBg,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _StatCard(
+                    icon: Icons.folder_copy_rounded,
+                    label: 'Project Selesai',
+                    value: workspaces.length - activeCount,
+                    color: AppColors.priorityLow,
+                    background: AppColors.priorityLowBg,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: _StatCard(
+                    icon: Icons.check_circle_rounded,
+                    label: 'Project Aktif',
+                    value: activeCount,
+                    color: AppColors.draft,
+                    background: AppColors.draftBg,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _StatCard(
+                    icon: Icons.groups_rounded,
+                    label: 'Anggota',
+                    value: session.members.length,
+                    color: AppColors.inProgress,
+                    background: AppColors.inProgressBg,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
             const Text('Kode Bergabung Agensi', style: AppTextStyles.label),
             const SizedBox(height: 6),
             Container(
@@ -86,49 +154,117 @@ class _AgencyInfoSheet extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             const Text(
-              'Bagikan kode ini ke anggota tim agar mereka bisa bergabung.',
+              'Bagikan kode ini ke anggota tim agar mereka dapat bergabung.',
               style: AppTextStyles.caption,
             ),
-            const SizedBox(height: 20),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
-            // Akun aktif
-            const Text('Masuk sebagai', style: AppTextStyles.label),
-            const SizedBox(height: 8),
-            Row(
+/// Banner agensi. Gambar belum ada di model, jadi dipakai blok gradasi
+/// dengan ikon agensi di sudut kiri bawah.
+class _AgencyBanner extends StatelessWidget {
+  const _AgencyBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 150,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            width: double.infinity,
+            height: 130,
+            decoration: BoxDecoration(
+              gradient: AppColors.headerGradient,
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+          Positioned(
+            left: 12,
+            bottom: 0,
+            child: Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+                border: Border.all(color: AppColors.border),
+              ),
+              child: const CircleAvatar(
+                radius: 26,
+                backgroundColor: Colors.white,
+                child: Icon(
+                  Icons.apartment_rounded,
+                  color: AppColors.primary,
+                  size: 30,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatCard extends StatelessWidget {
+  const _StatCard({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.color,
+    required this.background,
+  });
+
+  final IconData icon;
+  final String label;
+  final int value;
+  final Color color;
+  final Color background;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: color.withValues(alpha: 0.25)),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: color, size: 26),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                UserAvatar(user: user, size: 40),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(user.name, style: AppTextStyles.cardTitle),
-                      Text(user.role.label, style: AppTextStyles.caption),
-                    ],
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: color,
+                  ),
+                ),
+                Text(
+                  '$value',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    color: color,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
-
-            // Mode demo: sebelum ada login, peran bisa diganti dari sini.
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                icon: const Icon(Icons.swap_horiz_rounded),
-                label: Text(
-                  session.isProjectManager
-                      ? 'Lihat sebagai Anggota Tim (demo)'
-                      : 'Lihat sebagai Project Manager (demo)',
-                ),
-                onPressed: () {
-                  session.switchRole();
-                  Navigator.of(context).pop();
-                },
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

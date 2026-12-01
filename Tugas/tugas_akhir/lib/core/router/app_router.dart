@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/auth/auth_routes.dart';
 import '../../features/home/home_page.dart';
 import '../../features/notifications/notifications_page.dart';
 import '../../features/task_detail/task_detail_page.dart';
 import '../../features/tasks/new_task_page.dart';
 import '../../features/tasks/task_overview_page.dart';
-import '../../features/team/team_page.dart';
+import '../../features/profile/language_page.dart';
+import '../../features/profile/manage_profile_page.dart';
+import '../../features/profile/password_security_page.dart';
+import '../../features/profile/profile_page.dart';
 import '../../features/workspace/new_workspace_page.dart';
 import '../../features/workspace/workspace_list_page.dart';
 import '../../shared/widgets/main_shell.dart';
@@ -20,7 +24,10 @@ abstract final class AppRoutes {
   static String workspaceTasks(String workspaceId) => '/workspace/$workspaceId';
   static String newTask(String workspaceId) =>
       '/workspace/$workspaceId/tugas-baru';
-  static const team = '/tim';
+  static const profile = '/profil';
+  static const manageProfile = '/profil/kelola';
+  static const passwordSecurity = '/profil/password';
+  static const language = '/profil/bahasa';
   static String taskDetail(String taskId) => '/tugas/$taskId';
 }
 
@@ -32,8 +39,9 @@ final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 GoRouter createAppRouter() {
   return GoRouter(
     navigatorKey: _rootNavigatorKey,
-    initialLocation: AppRoutes.home,
+    initialLocation: AuthRoutes.splash,
     routes: [
+      ...buildAuthRoutes(),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => MainShell(navigationShell: shell),
         branches: [
@@ -86,8 +94,23 @@ GoRouter createAppRouter() {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: AppRoutes.team,
-                builder: (context, state) => const TeamPage(),
+                path: AppRoutes.profile,
+                builder: (context, state) => const ProfilePage(),
+                routes: [
+                  GoRoute(
+                    path: 'kelola',
+                    builder: (context, state) => const ManageProfilePage(),
+                  ),
+                  GoRoute(
+                    path: 'password',
+                    builder: (context, state) =>
+                        const PasswordSecurityPage(),
+                  ),
+                  GoRoute(
+                    path: 'bahasa',
+                    builder: (context, state) => const LanguagePage(),
+                  ),
+                ],
               ),
             ],
           ),
