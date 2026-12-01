@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/models/models.dart';
@@ -75,6 +77,22 @@ class _TaskOverviewPageState extends State<TaskOverviewPage> {
 
   bool _matchesFilters(Task t) =>
       _stageFilter.matches(t) && (_priority == null || t.priority == _priority);
+
+  /// Buka form Tambah Tugas; setelah dibuat, lompat ke tanggal tenggatnya
+  /// dan reset filter agar tugas baru langsung terlihat.
+  Future<void> _openNewTask() async {
+    final task = await context.push<Task>(
+      AppRoutes.newTask(widget.workspaceId),
+    );
+    if (task == null || !mounted) return;
+    _searchController.clear();
+    setState(() {
+      _query = '';
+      _stageFilter = _StageFilter.all;
+      _priority = null;
+      _selectedDay = task.deadline.dateOnly;
+    });
+  }
 
   Future<void> _openCalendar(List<Task> tasks) async {
     final picked = await showCalendarSheet(
@@ -172,8 +190,7 @@ class _TaskOverviewPageState extends State<TaskOverviewPage> {
                 SectionTitle(
                   title: 'Tugas Overview',
                   addTooltip: 'Tambah tugas',
-                  // TODO(feature/tambah-tugas): buka form Tambah Tugas.
-                  onAdd: session.isProjectManager ? () {} : null,
+                  onAdd: session.isProjectManager ? _openNewTask : null,
                 ),
                 const SizedBox(height: 12),
                 AppSearchField(

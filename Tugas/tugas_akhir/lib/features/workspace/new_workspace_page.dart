@@ -7,6 +7,7 @@ import '../../providers/session_provider.dart';
 import '../../shared/widgets/app_background.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_text_field.dart';
+import '../../shared/widgets/discard_dialog.dart';
 import '../../shared/widgets/gradient_button.dart';
 import '../../shared/widgets/gradient_header.dart';
 
@@ -85,24 +86,11 @@ class _NewWorkspacePageState extends State<NewWorkspacePage> {
   }
 
   Future<void> _confirmDiscard() async {
-    final discard = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Buang perubahan?'),
-        content: const Text('Isian workspace baru belum disimpan.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Lanjut mengisi'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Buang'),
-          ),
-        ],
-      ),
+    final discard = await confirmDiscardChanges(
+      context,
+      message: 'Isian workspace baru belum disimpan.',
     );
-    if (discard == true && mounted) {
+    if (discard && mounted) {
       setState(() => _saved = true); // lepas kunci PopScope
       Navigator.of(context).pop();
     }
