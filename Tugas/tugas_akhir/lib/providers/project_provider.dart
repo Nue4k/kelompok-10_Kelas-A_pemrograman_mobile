@@ -84,6 +84,11 @@ class ProjectProvider extends ChangeNotifier {
       _tasks.where((t) => t.status.isActive).toList()
         ..sort((a, b) => a.deadline.compareTo(b.deadline));
 
+  /// PM melihat semua tugas; anggota hanya tugas yang melibatkan dirinya.
+  List<Task> tasksVisibleTo(AppUser user) => user.isProjectManager
+      ? tasks
+      : _tasks.where((t) => t.involvedUserIds.contains(user.id)).toList();
+
   Task addTask({
     required String workspaceId,
     required String title,
@@ -216,6 +221,26 @@ class ProjectProvider extends ChangeNotifier {
       List.of(_activities)..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
   int get unreadActivityCount => _activities.where((a) => !a.isRead).length;
+
+  /// PM melihat semua aktivitas; anggota hanya aktivitas pada tugasnya
+  /// ditambah aktivitas umum (misalnya workspace baru).
+  List<Activity> activitiesVisibleTo(AppUser user) {
+    if (user.isProjectManager) return activities;
+    final myTaskIds = tasksVisibleTo(user).map((t) => t.id).toSet();
+    return activities
+        .where((a) => a.taskId == null || myTaskIds.contains(a.taskId))
+        .toList();
+  }
+
+  int unreadCountFor(AppUser user) =>
+      activitiesVisibleTo(user).where((a) => !a.isRead).length;
+
+  void markActivityRead(String activityId) {
+    final i = _activities.indexWhere((a) => a.id == activityId);
+    if (i == -1 || _activities[i].isRead) return;
+    _activities[i] = _activities[i].copyWith(isRead: true);
+    notifyListeners();
+  }
 
   void markAllActivitiesRead() {
     if (unreadActivityCount == 0) return;
