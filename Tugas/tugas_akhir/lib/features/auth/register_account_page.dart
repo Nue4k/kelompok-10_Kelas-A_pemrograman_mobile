@@ -170,7 +170,8 @@ class _RegisterAccountPageState extends State<RegisterAccountPage> {
           const SizedBox(height: 12),
           AuthTextField(
             controller: _phoneController,
-            hint: 'No telp',
+            hint: 'No telp (contoh: 081234567890)',
+            helperText: 'Angka diawali 0, 9–15 digit',
             errorText: _phoneError,
             keyboardType: TextInputType.phone,
             textInputAction: TextInputAction.next,
@@ -179,18 +180,43 @@ class _RegisterAccountPageState extends State<RegisterAccountPage> {
           const SizedBox(height: 12),
           AuthPasswordField(
             controller: _passwordController,
-            hint: 'Kata sandi',
+            hint: 'Kata sandi (minimal 8 karakter)',
+            helperText: 'Minimal 8 karakter (huruf, angka, atau simbol)',
             errorText: _passwordError,
             textInputAction: TextInputAction.done,
             onChanged: (_) => _revalidate(),
             onSubmitted: (_) => _submit(),
           ),
           if (_authError != null) ...[
-            const SizedBox(height: 10),
-            Text(
-              _authError!,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12, color: AppColors.danger),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: AppColors.priorityHighBg,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: AppColors.danger.withValues(alpha: 0.4),
+                ),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.error_outline_rounded,
+                    size: 18,
+                    color: AppColors.danger,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      _authError!,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.danger,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
           const SizedBox(height: 22),

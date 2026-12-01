@@ -51,7 +51,10 @@ class _LoginPageState extends State<LoginPage> {
     setState(() {
       _authError = null;
       _emailError = AuthValidators.email(_emailController.text);
-      _passwordError = AuthValidators.password(_passwordController.text);
+      _passwordError = AuthValidators.required(
+        _passwordController.text,
+        'Kata sandi',
+      );
     });
   }
 
@@ -61,7 +64,10 @@ class _LoginPageState extends State<LoginPage> {
       _submitted = true;
       _authError = null;
       _emailError = AuthValidators.email(_emailController.text);
-      _passwordError = AuthValidators.password(_passwordController.text);
+      _passwordError = AuthValidators.required(
+        _passwordController.text,
+        'Kata sandi',
+      );
     });
     if (_emailError != null || _passwordError != null || _loading) return;
 
@@ -160,11 +166,35 @@ class _LoginPageState extends State<LoginPage> {
             onSubmitted: (_) => _submit(),
           ),
           if (_authError != null) ...[
-            const SizedBox(height: 10),
-            Text(
-              _authError!,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12, color: AppColors.danger),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: AppColors.priorityHighBg,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: AppColors.danger.withValues(alpha: 0.4),
+                ),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.error_outline_rounded,
+                    size: 18,
+                    color: AppColors.danger,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      _authError!,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.danger,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
           const SizedBox(height: 18),

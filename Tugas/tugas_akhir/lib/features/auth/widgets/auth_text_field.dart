@@ -3,14 +3,15 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 
-/// Input form auth. Saat [errorText] terisi, pesannya tampil di dalam kotak
-/// menggantikan placeholder dan garis tepi berubah merah, sesuai mockup.
+/// Input form auth. Saat [errorText] terisi, garis tepi berubah merah dan
+/// pesan error tampil jelas di bawah kotak agar tetap terbaca meski field terisi.
 class AuthTextField extends StatelessWidget {
   const AuthTextField({
     super.key,
     required this.controller,
     required this.hint,
     this.errorText,
+    this.helperText,
     this.keyboardType,
     this.textInputAction,
     this.obscureText = false,
@@ -24,6 +25,7 @@ class AuthTextField extends StatelessWidget {
 
   /// null = tidak ada error.
   final String? errorText;
+  final String? helperText;
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
   final bool obscureText;
@@ -42,33 +44,55 @@ class AuthTextField extends StatelessWidget {
       ),
     );
 
-    return TextFormField(
-      controller: controller,
-      obscureText: obscureText,
-      keyboardType: keyboardType,
-      textInputAction: textInputAction,
-      onChanged: onChanged,
-      onFieldSubmitted: onSubmitted,
-      style: AppTextStyles.body,
-      decoration: InputDecoration(
-        hintText: hasError ? errorText : hint,
-        hintStyle: hasError
-            ? const TextStyle(fontSize: 13, color: AppColors.danger)
-            : AppTextStyles.hint,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 14,
-          vertical: 15,
-        ),
-        enabledBorder: border,
-        focusedBorder: border.copyWith(
-          borderSide: BorderSide(
-            color: hasError ? AppColors.danger : AppColors.primary,
-            width: 1.4,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextFormField(
+          controller: controller,
+          obscureText: obscureText,
+          keyboardType: keyboardType,
+          textInputAction: textInputAction,
+          onChanged: onChanged,
+          onFieldSubmitted: onSubmitted,
+          style: AppTextStyles.body,
+          decoration: InputDecoration(
+            hintText: hint,
+            hintStyle: AppTextStyles.hint,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 15,
+            ),
+            enabledBorder: border,
+            focusedBorder: border.copyWith(
+              borderSide: BorderSide(
+                color: hasError ? AppColors.danger : AppColors.primary,
+                width: 1.4,
+              ),
+            ),
+            suffixIcon: suffixIcon,
+            suffixIconConstraints: const BoxConstraints(minWidth: 44),
           ),
         ),
-        suffixIcon: suffixIcon,
-        suffixIconConstraints: const BoxConstraints(minWidth: 44),
-      ),
+        if (hasError)
+          Padding(
+            padding: const EdgeInsets.only(left: 4, top: 5),
+            child: Text(
+              errorText!,
+              style: const TextStyle(fontSize: 11.5, color: AppColors.danger),
+            ),
+          )
+        else if (helperText != null)
+          Padding(
+            padding: const EdgeInsets.only(left: 4, top: 4),
+            child: Text(
+              helperText!,
+              style: const TextStyle(
+                fontSize: 11,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -80,6 +104,7 @@ class AuthPasswordField extends StatefulWidget {
     required this.controller,
     required this.hint,
     this.errorText,
+    this.helperText,
     this.textInputAction,
     this.onChanged,
     this.onSubmitted,
@@ -88,6 +113,7 @@ class AuthPasswordField extends StatefulWidget {
   final TextEditingController controller;
   final String hint;
   final String? errorText;
+  final String? helperText;
   final TextInputAction? textInputAction;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
@@ -105,6 +131,7 @@ class _AuthPasswordFieldState extends State<AuthPasswordField> {
       controller: widget.controller,
       hint: widget.hint,
       errorText: widget.errorText,
+      helperText: widget.helperText,
       obscureText: _obscured,
       textInputAction: widget.textInputAction,
       onChanged: widget.onChanged,

@@ -290,15 +290,17 @@ class AuthService {
     return '$letters${100000 + random.nextInt(900000)}';
   }
 
-  static String _mapError(String code, {String? fallback}) => switch (code) {
+  static String _mapError(String code, {String? fallback}) => switch (code.toLowerCase()) {
     'invalid-credential' ||
+    'invalid-login-credentials' ||
+    'invalid_login_credentials' ||
     'wrong-password' => 'Email atau kata sandi salah.',
     'user-not-found' => 'Akun dengan email tersebut tidak ditemukan.',
     'invalid-email' => 'Format email tidak valid.',
     'user-disabled' => 'Akun ini telah dinonaktifkan.',
     'email-already-in-use' =>
       'Email sudah terdaftar. Silakan masuk atau gunakan email lain.',
-    'weak-password' => 'Kata sandi terlalu lemah. Gunakan minimal 6 karakter.',
+    'weak-password' => 'Kata sandi terlalu lemah. Gunakan minimal 8 karakter.',
     'operation-not-allowed' => 'Metode autentikasi ini belum diaktifkan.',
     'requires-recent-login' =>
       'Silakan masuk ulang terlebih dahulu untuk melanjutkan.',
