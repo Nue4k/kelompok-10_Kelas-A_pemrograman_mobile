@@ -4,6 +4,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../data/models/models.dart';
 import '../../../shared/widgets/gradient_header.dart';
+import '../../../shared/widgets/role_badge.dart';
 import '../home_quotes.dart';
 
 /// Header Beranda: logo + nama agensi, lonceng notifikasi, sapaan harian.
@@ -11,12 +12,14 @@ class HomeHeader extends StatelessWidget {
   const HomeHeader({
     super.key,
     required this.agency,
+    required this.user,
     required this.unreadCount,
     required this.onAgencyTap,
     required this.onNotificationTap,
   });
 
   final Agency agency;
+  final AppUser user;
   final int unreadCount;
   final VoidCallback onAgencyTap;
   final VoidCallback onNotificationTap;
@@ -92,7 +95,24 @@ class HomeHeader extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                'Halo, ${user.firstName}',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              RoleBadge(role: user.role, onDark: true),
+            ],
+          ),
+          const SizedBox(height: 4),
           Text(
             'Hari ${AppFormatters.dayLong(now)} yang cerah.',
             style: const TextStyle(

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/app_result.dart';
+import '../../providers/session_provider.dart';
 import '../../shared/widgets/app_background.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/gradient_button.dart';
@@ -25,6 +28,7 @@ class _PasswordSecurityPageState extends State<PasswordSecurityPage> {
   String? _newError;
   String? _confirmError;
   bool _submitted = false;
+  bool _loading = false;
 
   @override
   void dispose() {
@@ -55,24 +59,43 @@ class _PasswordSecurityPageState extends State<PasswordSecurityPage> {
     });
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     FocusScope.of(context).unfocus();
     setState(() {
       _submitted = true;
       _validate();
     });
-    if (_currentError != null || _newError != null || _confirmError != null) {
+    if (_currentError != null ||
+        _newError != null ||
+        _confirmError != null ||
+        _loading) {
       return;
     }
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Pergantian password belum tersedia, butuh integrasi backend',
-          ),
-        ),
-      );
+
+    setState(() => _loading = true);
+    final result = await context
+        .read<SessionProvider>()
+        .authService
+        .changePassword(
+          currentPassword: _currentController.text,
+          newPassword: _newController.text,
+        );
+    if (!mounted) return;
+    setState(() => _loading = false);
+
+    switch (result) {
+      case AppSuccess():
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(content: Text('Password berhasil diubah')),
+          );
+        Navigator.of(context).pop();
+      case AppFailure(:final message):
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(message)));
+    }
   }
 
   @override
@@ -136,7 +159,8 @@ class _PasswordSecurityPageState extends State<PasswordSecurityPage> {
                 GradientButton(
                   label: 'Ganti Password',
                   expanded: true,
-                  onPressed: _isFilled ? _submit : null,
+                  isLoading: _loading,
+                  onPressed: _isFilled && !_loading ? _submit : null,
                 ),
               ],
             ),

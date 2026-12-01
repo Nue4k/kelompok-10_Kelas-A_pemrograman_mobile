@@ -1,6 +1,5 @@
 import 'package:go_router/go_router.dart';
 
-import '../../data/dummy/dummy_data.dart';
 import 'invite_agency_page.dart';
 import 'join_workspace_page.dart';
 import 'login_page.dart';
@@ -35,12 +34,14 @@ List<RouteBase> buildAuthRoutes() => [
   ),
   GoRoute(
     path: AuthRoutes.inviteAgency,
+    redirect: (context, state) =>
+        state.extra is InviteAgencyArgs ? null : AuthRoutes.registerAgency,
     builder: (context, state) {
-      // Fallback ke agensi contoh bila halaman dibuka langsung lewat URL.
-      final args = state.extra as InviteAgencyArgs?;
+      final args = state.extra! as InviteAgencyArgs;
       return InviteAgencyPage(
-        agencyName: args?.agencyName ?? DummyData.agency.name,
-        agencyId: args?.agencyId ?? DummyData.agency.joinCode,
+        agencyName: args.agencyName,
+        agencyDescription: args.agencyDescription,
+        joinCode: args.joinCode,
       );
     },
   ),
@@ -50,10 +51,11 @@ List<RouteBase> buildAuthRoutes() => [
   ),
   GoRoute(
     path: AuthRoutes.registerAccount,
+    redirect: (context, state) =>
+        state.extra is RegisterAccountArgs ? null : AuthRoutes.login,
     builder: (context, state) {
-      // workspaceId hanya terisi bila datang dari alur gabung agensi.
-      final args = state.extra as RegisterAccountArgs?;
-      return RegisterAccountPage(workspaceId: args?.workspaceId);
+      final args = state.extra! as RegisterAccountArgs;
+      return RegisterAccountPage(args: args);
     },
   ),
 ];

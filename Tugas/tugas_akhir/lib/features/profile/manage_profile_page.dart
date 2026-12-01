@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/app_result.dart';
 import '../../providers/session_provider.dart';
 import '../../shared/widgets/app_background.dart';
 import '../../shared/widgets/app_card.dart';
@@ -10,7 +11,6 @@ import '../../shared/widgets/app_text_field.dart';
 import '../../shared/widgets/gradient_button.dart';
 import '../../shared/widgets/gradient_header.dart';
 import '../auth/utils/auth_validators.dart';
-import 'profile_page.dart';
 
 /// Form ubah data akun: foto, nama, no telp, dan email.
 class ManageProfilePage extends StatefulWidget {
@@ -25,15 +25,15 @@ class _ManageProfilePageState extends State<ManageProfilePage> {
   late final TextEditingController _nameController;
   late final TextEditingController _phoneController;
   late final TextEditingController _emailController;
+  bool _loading = false;
 
   @override
   void initState() {
     super.initState();
     final user = context.read<SessionProvider>().currentUser;
     _nameController = TextEditingController(text: user.name);
-    // No telp belum ada di AppUser, jadi dimulai kosong.
-    _phoneController = TextEditingController();
-    _emailController = TextEditingController(text: placeholderEmail(user));
+    _phoneController = TextEditingController(text: user.phone);
+    _emailController = TextEditingController(text: user.email);
   }
 
   @override
@@ -50,10 +50,27 @@ class _ManageProfilePageState extends State<ManageProfilePage> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     FocusScope.of(context).unfocus();
-    if (!_formKey.currentState!.validate()) return;
-    _notify('Perubahan belum disimpan, integrasi backend belum tersedia');
+    if (!_formKey.currentState!.validate() || _loading) return;
+
+    final session = context.read<SessionProvider>();
+    setState(() => _loading = true);
+    final result = await session.authService.updateProfile(
+      uid: session.currentUser.id,
+      name: _nameController.text.trim(),
+      phone: _phoneController.text.trim(),
+    );
+    if (!mounted) return;
+    setState(() => _loading = false);
+
+    switch (result) {
+      case AppSuccess():
+        _notify('Profil berhasil diperbarui');
+        Navigator.of(context).pop();
+      case AppFailure(:final message):
+        _notify(message);
+    }
   }
 
   @override
@@ -111,9 +128,9 @@ class _ManageProfilePageState extends State<ManageProfilePage> {
                         AppTextField(
                           controller: _emailController,
                           hint: 'nama@email.com',
+                          readOnly: true,
                           keyboardType: TextInputType.emailAddress,
                           textInputAction: TextInputAction.done,
-                          validator: (v) => AuthValidators.email(v ?? ''),
                         ),
                       ],
                     ),
@@ -122,7 +139,8 @@ class _ManageProfilePageState extends State<ManageProfilePage> {
                   GradientButton(
                     label: 'Simpan',
                     expanded: true,
-                    onPressed: _submit,
+                    isLoading: _loading,
+                    onPressed: _loading ? null : _submit,
                   ),
                 ],
               ),

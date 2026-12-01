@@ -23,11 +23,6 @@ Future<void> showAgencyInfoSheet(BuildContext context) {
 class _AgencyInfoSheet extends StatelessWidget {
   const _AgencyInfoSheet();
 
-  /// Deskripsi agensi belum ada di model, jadi dipakai teks contoh.
-  static const _placeholderDescription =
-      'Rice Project adalah sebuah agensi kreatif yang bergerak pada bidang '
-      'Design Visual maupun Branding untuk UMKM';
-
   @override
   Widget build(BuildContext context) {
     final session = context.watch<SessionProvider>();
@@ -38,6 +33,7 @@ class _AgencyInfoSheet extends StatelessWidget {
     final activeCount = workspaces
         .where((w) => project.activeTaskCount(w.id) > 0)
         .length;
+    final description = agency.description.trim();
 
     return SafeArea(
       child: SingleChildScrollView(
@@ -55,9 +51,9 @@ class _AgencyInfoSheet extends StatelessWidget {
             const SizedBox(height: 2),
             Text(agency.tagline, style: AppTextStyles.body),
             const SizedBox(height: 12),
-            const Text(
-              _placeholderDescription,
-              style: TextStyle(
+            Text(
+              description.isEmpty ? 'Belum ada deskripsi agensi.' : description,
+              style: const TextStyle(
                 fontSize: 12.5,
                 height: 1.45,
                 color: AppColors.textSecondary,
@@ -111,52 +107,54 @@ class _AgencyInfoSheet extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 18),
-            const Text('Kode Bergabung Agensi', style: AppTextStyles.label),
-            const SizedBox(height: 6),
-            Container(
-              padding: const EdgeInsets.fromLTRB(14, 4, 4, 4),
-              decoration: BoxDecoration(
-                color: AppColors.inProgressBg,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: SelectableText(
-                      agency.joinCode,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        letterSpacing: 2,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.primaryDark,
+            if (session.isProjectManager) ...[
+              const SizedBox(height: 18),
+              const Text('Kode Bergabung Agensi', style: AppTextStyles.label),
+              const SizedBox(height: 6),
+              Container(
+                padding: const EdgeInsets.fromLTRB(14, 4, 4, 4),
+                decoration: BoxDecoration(
+                  color: AppColors.inProgressBg,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: SelectableText(
+                        agency.joinCode,
+                        style: const TextStyle(
+                          fontSize: 18,
+                          letterSpacing: 2,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primaryDark,
+                        ),
                       ),
                     ),
-                  ),
-                  IconButton(
-                    tooltip: 'Salin kode',
-                    icon: const Icon(
-                      Icons.copy_rounded,
-                      color: AppColors.primary,
+                    IconButton(
+                      tooltip: 'Salin kode',
+                      icon: const Icon(
+                        Icons.copy_rounded,
+                        color: AppColors.primary,
+                      ),
+                      onPressed: () async {
+                        await Clipboard.setData(
+                          ClipboardData(text: agency.joinCode),
+                        );
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Kode agensi disalin')),
+                        );
+                      },
                     ),
-                    onPressed: () async {
-                      await Clipboard.setData(
-                        ClipboardData(text: agency.joinCode),
-                      );
-                      if (!context.mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Kode agensi disalin')),
-                      );
-                    },
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'Bagikan kode ini ke anggota tim agar mereka dapat bergabung.',
-              style: AppTextStyles.caption,
-            ),
+              const SizedBox(height: 4),
+              const Text(
+                'Bagikan kode ini ke anggota tim agar mereka dapat bergabung.',
+                style: AppTextStyles.caption,
+              ),
+            ],
           ],
         ),
       ),

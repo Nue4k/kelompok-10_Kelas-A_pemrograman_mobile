@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
-import '../../core/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/app_result.dart';
+import '../../providers/session_provider.dart';
 import '../../shared/widgets/app_background.dart';
 import 'auth_routes.dart';
 import 'utils/auth_validators.dart';
@@ -24,6 +26,7 @@ class _LoginPageState extends State<LoginPage> {
 
   String? _emailError;
   String? _passwordError;
+  String? _authError;
 
   /// Error baru ditampilkan ulang saat mengetik setelah percobaan pertama.
   bool _submitted = false;
@@ -42,10 +45,11 @@ class _LoginPageState extends State<LoginPage> {
 
   void _revalidate() {
     if (!_submitted) {
-      setState(() {});
+      setState(() => _authError = null);
       return;
     }
     setState(() {
+      _authError = null;
       _emailError = AuthValidators.email(_emailController.text);
       _passwordError = AuthValidators.password(_passwordController.text);
     });
@@ -55,18 +59,30 @@ class _LoginPageState extends State<LoginPage> {
     FocusScope.of(context).unfocus();
     setState(() {
       _submitted = true;
+      _authError = null;
       _emailError = AuthValidators.email(_emailController.text);
       _passwordError = AuthValidators.password(_passwordController.text);
     });
-    if (_emailError != null || _passwordError != null) return;
+    if (_emailError != null || _passwordError != null || _loading) return;
 
     setState(() => _loading = true);
-    // Sesi memakai pengguna default (Project Manager) dari SessionProvider
-    // selama AuthService belum tersedia di branch ini.
-    await Future<void>.delayed(const Duration(milliseconds: 600));
+    final result = await context.read<SessionProvider>().authService.signIn(
+      email: _emailController.text.trim(),
+      password: _passwordController.text,
+    );
     if (!mounted) return;
     setState(() => _loading = false);
-    context.go(AppRoutes.home);
+
+    switch (result) {
+      case AppSuccess():
+        // Router otomatis redirect ke /beranda saat sesi aktif.
+        break;
+      case AppFailure(:final message):
+        setState(() => _authError = message);
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(message)));
+    }
   }
 
   @override
@@ -143,6 +159,14 @@ class _LoginPageState extends State<LoginPage> {
             onChanged: (_) => _revalidate(),
             onSubmitted: (_) => _submit(),
           ),
+          if (_authError != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              _authError!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 12, color: AppColors.danger),
+            ),
+          ],
           const SizedBox(height: 18),
           AuthButton(
             label: 'Masuk',
@@ -162,14 +186,18 @@ class _LoginPageState extends State<LoginPage> {
               Expanded(
                 child: AuthOutlinedButton(
                   label: 'Daftar Agensi Baru',
-                  onPressed: () => context.push(AuthRoutes.registerAgency),
+                  onPressed: _loading
+                      ? null
+                      : () => context.push(AuthRoutes.registerAgency),
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: AuthButton(
                   label: 'Gabung dengan Agensi',
-                  onPressed: () => context.push(AuthRoutes.joinWorkspace),
+                  onPressed: _loading
+                      ? null
+                      : () => context.push(AuthRoutes.joinWorkspace),
                 ),
               ),
             ],

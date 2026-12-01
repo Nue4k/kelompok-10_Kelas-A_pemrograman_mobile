@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
-import '../../core/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/app_result.dart';
+import '../../providers/session_provider.dart';
 import 'utils/auth_validators.dart';
 import 'widgets/auth_button.dart';
 import 'widgets/auth_scaffold.dart';
@@ -10,19 +11,28 @@ import 'widgets/auth_text_field.dart';
 
 /// Asal pendaftaran akun, dikirim lewat `extra` go_router.
 class RegisterAccountArgs {
-  const RegisterAccountArgs({required this.workspaceId});
+  const RegisterAccountArgs.pm({
+    required String this.agencyName,
+    this.agencyDescription = '',
+    required this.joinCode,
+  }) : isPm = true;
 
-  final String workspaceId;
+  const RegisterAccountArgs.member({required this.joinCode})
+    : isPm = false,
+      agencyName = null,
+      agencyDescription = '';
+
+  final bool isPm;
+  final String? agencyName;
+  final String agencyDescription;
+  final String joinCode;
 }
 
-/// Form pembuatan akun pengguna.
-///
-/// [workspaceId] terisi bila pengguna datang dari alur "Gabung dengan Agensi",
-/// dan null bila dari alur pendaftaran agensi baru (Project Manager).
+/// Form pembuatan akun pengguna (Project Manager baru atau Anggota Tim).
 class RegisterAccountPage extends StatefulWidget {
-  const RegisterAccountPage({super.key, this.workspaceId});
+  const RegisterAccountPage({super.key, required this.args});
 
-  final String? workspaceId;
+  final RegisterAccountArgs args;
 
   @override
   State<RegisterAccountPage> createState() => _RegisterAccountPageState();
@@ -38,6 +48,7 @@ class _RegisterAccountPageState extends State<RegisterAccountPage> {
   String? _emailError;
   String? _phoneError;
   String? _passwordError;
+  String? _authError;
 
   bool _submitted = false;
   bool _loading = false;
@@ -72,6 +83,7 @@ class _RegisterAccountPageState extends State<RegisterAccountPage> {
 
   void _revalidate() {
     setState(() {
+      _authError = null;
       if (_submitted) _validate();
     });
   }
@@ -80,19 +92,46 @@ class _RegisterAccountPageState extends State<RegisterAccountPage> {
     FocusScope.of(context).unfocus();
     setState(() {
       _submitted = true;
+      _authError = null;
       _validate();
     });
-    if (_hasError) return;
+    if (_hasError || _loading) return;
 
     setState(() => _loading = true);
-    // Sesi memakai pengguna default dari SessionProvider selama AuthService
-    // belum tersedia di branch ini. Saat disambung ke backend, akun dengan
-    // widget.workspaceId != null didaftarkan sebagai anggota workspace
-    // tersebut, sedangkan null berarti pemilik agensi baru.
-    await Future<void>.delayed(const Duration(milliseconds: 600));
+    final authService = context.read<SessionProvider>().authService;
+    final args = widget.args;
+
+    final result = args.isPm
+        ? await authService.registerProjectManager(
+            name: _nameController.text.trim(),
+            email: _emailController.text.trim(),
+            phone: _phoneController.text.trim(),
+            password: _passwordController.text,
+            agencyName: args.agencyName!,
+            agencyDescription: args.agencyDescription,
+            joinCode: args.joinCode,
+          )
+        : await authService.registerMember(
+            name: _nameController.text.trim(),
+            email: _emailController.text.trim(),
+            phone: _phoneController.text.trim(),
+            password: _passwordController.text,
+            joinCode: args.joinCode,
+          );
+
     if (!mounted) return;
     setState(() => _loading = false);
-    context.go(AppRoutes.home);
+
+    switch (result) {
+      case AppSuccess():
+        // Router otomatis redirect ke /beranda saat sesi aktif.
+        break;
+      case AppFailure(:final message):
+        setState(() => _authError = message);
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(message)));
+    }
   }
 
   @override
@@ -146,6 +185,14 @@ class _RegisterAccountPageState extends State<RegisterAccountPage> {
             onChanged: (_) => _revalidate(),
             onSubmitted: (_) => _submit(),
           ),
+          if (_authError != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              _authError!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 12, color: AppColors.danger),
+            ),
+          ],
           const SizedBox(height: 22),
           AuthButton(
             label: 'Daftar',

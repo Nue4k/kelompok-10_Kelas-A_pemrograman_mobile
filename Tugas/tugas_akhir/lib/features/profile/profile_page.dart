@@ -5,16 +5,13 @@ import 'package:provider/provider.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/app_result.dart';
 import '../../data/models/models.dart';
 import '../../providers/session_provider.dart';
 import '../../shared/widgets/app_background.dart';
 import '../../shared/widgets/gradient_header.dart';
-import '../auth/auth_routes.dart';
+import '../../shared/widgets/role_badge.dart';
 import 'widgets/profile_menu_tile.dart';
-
-/// Email belum ada di [AppUser], jadi dipakai alamat contoh.
-String placeholderEmail(AppUser user) =>
-    '${user.firstName.toLowerCase()}@contoh.com';
 
 // Warna menu Logout, hanya dipakai di halaman ini.
 const _logoutBackground = Color(0xFFFEE2E2);
@@ -43,7 +40,14 @@ class ProfilePage extends StatelessWidget {
       ),
     );
     if (confirmed != true || !context.mounted) return;
-    context.go(AuthRoutes.login);
+
+    final result = await context.read<SessionProvider>().authService.signOut();
+    if (!context.mounted) return;
+    if (result case AppFailure(:final message)) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
+    }
   }
 
   @override
@@ -152,11 +156,13 @@ class _UserCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  placeholderEmail(user),
+                  user.email.isEmpty ? '-' : user.email,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.caption,
                 ),
+                const SizedBox(height: 6),
+                RoleBadge(role: user.role),
               ],
             ),
           ),
