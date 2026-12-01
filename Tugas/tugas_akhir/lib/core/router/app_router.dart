@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/home/home_page.dart';
+import '../../features/notifications/notifications_page.dart';
 import '../../features/team/team_page.dart';
 import '../../features/workspace/workspace_list_page.dart';
 import '../../shared/widgets/main_shell.dart';
@@ -9,6 +10,7 @@ import '../../shared/widgets/main_shell.dart';
 /// Daftar path halaman. Tambahkan route baru di sini per fitur.
 abstract final class AppRoutes {
   static const home = '/beranda';
+  static const notifications = '/beranda/notifikasi';
   static const workspace = '/workspace';
   static const team = '/tim';
 }
@@ -31,6 +33,13 @@ GoRouter createAppRouter() {
               GoRoute(
                 path: AppRoutes.home,
                 builder: (context, state) => const HomePage(),
+                routes: [
+                  // Sub-route: bottom nav tetap tampil, tab Beranda tetap aktif.
+                  GoRoute(
+                    path: 'notifikasi',
+                    builder: (context, state) => const NotificationsPage(),
+                  ),
+                ],
               ),
             ],
           ),

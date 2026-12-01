@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/models.dart';
@@ -9,6 +11,7 @@ import '../../providers/session_provider.dart';
 import '../../shared/widgets/activity_tile.dart';
 import '../../shared/widgets/app_background.dart';
 import '../../shared/widgets/app_card.dart';
+import '../../shared/widgets/section_title.dart';
 import 'widgets/agency_info_sheet.dart';
 import 'widgets/home_header.dart';
 import 'widgets/task_stats_grid.dart';
@@ -21,14 +24,8 @@ class HomePage extends StatelessWidget {
   static const _maxUpcoming = 5;
   static const _maxActivities = 5;
 
-  void _openNotifications(BuildContext context) {
-    // TODO(feature/notifikasi): ganti dengan context.push(AppRoutes.notifications)
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(content: Text('Halaman notifikasi segera hadir')),
-      );
-  }
+  void _openNotifications(BuildContext context) =>
+      context.push(AppRoutes.notifications);
 
   @override
   Widget build(BuildContext context) {
@@ -63,11 +60,20 @@ class HomePage extends StatelessWidget {
                   // TODO(feature/detail-tugas): buka halaman detail tugas.
                 ),
                 const SizedBox(height: 20),
-                const Text(
-                  'Aktivitas Terbaru',
-                  style: AppTextStyles.sectionTitle,
+                SectionTitle(
+                  title: 'Aktivitas Terbaru',
+                  trailing: activities.length > _maxActivities
+                      ? TextButton(
+                          onPressed: () => _openNotifications(context),
+                          style: TextButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            textStyle: const TextStyle(fontSize: 12),
+                          ),
+                          child: const Text('Lihat semua'),
+                        )
+                      : null,
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 6),
                 _RecentActivities(
                   activities: activities.take(_maxActivities).toList(),
                 ),
