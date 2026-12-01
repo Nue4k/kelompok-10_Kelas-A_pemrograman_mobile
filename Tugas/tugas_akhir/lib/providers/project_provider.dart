@@ -293,6 +293,7 @@ class ProjectProvider extends ChangeNotifier {
     String category = 'Umum',
     required DateTime deadline,
     TaskPriority priority = TaskPriority.medium,
+    TaskStatus status = TaskStatus.inProgress,
     List<String> assigneeIds = const [],
     List<String> memberIds = const [],
     required String creatorId,
@@ -310,7 +311,7 @@ class ProjectProvider extends ChangeNotifier {
       startDate: DateTime.now(),
       deadline: deadline,
       priority: priority,
-      status: TaskStatus.inProgress,
+      status: status,
       stage: TaskStage.brief,
       assigneeIds: List.of(assigneeIds),
       memberIds: List.of(memberIds),
@@ -323,7 +324,7 @@ class ProjectProvider extends ChangeNotifier {
       taskId: task.id,
       workspaceId: workspaceId,
       createdAt: DateTime.now(),
-      visibleTo: task.involvedUserIds,
+      visibleTo: status == TaskStatus.draft ? [creatorId] : task.involvedUserIds,
     );
 
     final batch = _db.batch();

@@ -127,5 +127,45 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(NewTaskPage), findsOneWidget);
     });
+
+    testWidgets('PM menyimpan tugas sebagai draf tanpa penanggung jawab', (
+      tester,
+    ) async {
+      await openNewTask(tester);
+
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.at(0), 'Draf Kampanye');
+
+      final tomorrow = DateTime.now().add(const Duration(days: 1));
+      await tester.tap(fields.at(3));
+      await tester.pumpAndSettle();
+      if (tomorrow.month != DateTime.now().month) {
+        await tester.tap(find.byTooltip('Next month'));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.text('${tomorrow.day}'));
+      final ok = MaterialLocalizations.of(
+        tester.element(find.byType(DatePickerDialog)),
+      ).okButtonLabel;
+      await tester.tap(find.text(ok));
+      await tester.pumpAndSettle();
+
+      await tester.tap(fields.at(4));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(ok));
+      await tester.pumpAndSettle();
+
+      final draftButton = find.widgetWithText(OutlinedButton, 'Simpan Draf');
+      await tester.scrollUntilVisible(
+        draftButton,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(draftButton);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(NewTaskPage), findsNothing);
+      expect(find.textContaining('disimpan sebagai draf'), findsOneWidget);
+    });
   });
 }

@@ -56,7 +56,11 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
     final user = session.currentUser;
     final isPm = session.isProjectManager;
     final isInvolved = task.involvedUserIds.contains(user.id);
-    final canSend = !isPm && isInvolved && task.status.isActive;
+    final canSend =
+        !isPm &&
+        isInvolved &&
+        task.status.isActive &&
+        task.status != TaskStatus.draft;
     final canReview = isPm && task.status.isActive;
     final submissions = project.submissionsForTask(task.id);
 
@@ -316,6 +320,11 @@ class _StatusBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final (IconData icon, String text, Color color)? info =
         switch (task.status) {
+          TaskStatus.draft => (
+            Icons.edit_note_rounded,
+            'Tugas ini masih berupa draf.',
+            AppColors.draft,
+          ),
           TaskStatus.done => (
             Icons.verified_rounded,
             'Tugas telah disetujui dan selesai.',
@@ -353,9 +362,9 @@ class _StatusBanner extends StatelessWidget {
   }
 }
 
-enum _PmAction { cancel, reactivate }
+enum _PmAction { publish, cancel, reactivate }
 
-/// Menu ⋮ khusus PM: batalkan / aktifkan kembali tugas.
+/// Menu ⋮ khusus PM: mulai kerjakan / batalkan / aktifkan kembali tugas.
 class _PmMenu extends StatelessWidget {
   const _PmMenu({
     required this.task,
@@ -369,6 +378,8 @@ class _PmMenu extends StatelessWidget {
 
   Future<void> _onSelected(BuildContext context, _PmAction action) async {
     switch (action) {
+      case _PmAction.publish:
+        await onUpdateStatus(TaskStatus.inProgress);
       case _PmAction.cancel:
         final ok = await showDialog<bool>(
           context: context,
@@ -406,6 +417,11 @@ class _PmMenu extends StatelessWidget {
       icon: const Icon(Icons.more_vert_rounded, color: Colors.white),
       onSelected: (a) => _onSelected(context, a),
       itemBuilder: (_) => [
+        if (task.status == TaskStatus.draft)
+          const PopupMenuItem(
+            value: _PmAction.publish,
+            child: Text('Mulai Kerjakan'),
+          ),
         if (task.status.isActive)
           const PopupMenuItem(
             value: _PmAction.cancel,
