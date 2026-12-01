@@ -15,6 +15,7 @@ class SubmissionCard extends StatefulWidget {
     required this.author,
     required this.canReview,
     required this.onReview,
+    this.showActions = true,
   });
 
   final Submission submission;
@@ -23,6 +24,9 @@ class SubmissionCard extends StatefulWidget {
   /// true jika pengguna saat ini PM dan tugas masih aktif.
   final bool canReview;
   final void Function(ReviewStatus status, String message) onReview;
+
+  /// false = tampilan anggota: kartu tanpa tombol, sesuai desain.
+  final bool showActions;
 
   @override
   State<SubmissionCard> createState() => _SubmissionCardState();
@@ -57,8 +61,10 @@ class _SubmissionCardState extends State<SubmissionCard> {
       highlighted: pendingForPm,
       children: [
         SubmissionFields(submission: s),
-        const SizedBox(height: 4),
-        if (s.isReviewed)
+        if (widget.showActions) const SizedBox(height: 4),
+        if (!widget.showActions)
+          const SizedBox.shrink()
+        else if (s.isReviewed)
           const WideButton(label: 'Telah Ditinjau')
         else if (!widget.canReview)
           const WideButton(label: 'Menunggu Tinjauan')

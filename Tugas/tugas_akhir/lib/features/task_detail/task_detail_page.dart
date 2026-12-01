@@ -8,9 +8,9 @@ import '../../providers/session_provider.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/gradient_header.dart';
 import 'widgets/progress_cards.dart';
-import 'widgets/send_progress_form.dart';
 import 'widgets/submission_card.dart';
 import 'widgets/task_info_section.dart';
+import 'widgets/upload_progress_card.dart';
 
 /// Detail tugas: info tugas + linimasa Progress (kiriman & tinjauan).
 ///
@@ -25,8 +25,21 @@ class TaskDetailPage extends StatefulWidget {
   State<TaskDetailPage> createState() => _TaskDetailPageState();
 }
 
+/// Tampilan bagian Progress untuk anggota tim (sesuai desain):
+/// riwayat -> form "Unggah Pembaruan" -> detail "Tinjau".
+enum _MemberView { progress, upload, review }
+
 class _TaskDetailPageState extends State<TaskDetailPage> {
   bool _isProcessing = false;
+  _MemberView _memberView = _MemberView.progress;
+
+  /// Kiriman yang tinjauannya sedang dibuka di tampilan "Tinjau".
+  String? _openedReviewId;
+
+  void _showMemberView(_MemberView view, {String? reviewId}) => setState(() {
+    _memberView = view;
+    _openedReviewId = reviewId;
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -112,89 +125,14 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                           ),
                         ],
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          SizedBox(
-                            height: 48,
-                            child: Row(
-                              children: [
-                                const Expanded(
-                                  child: Text(
-                                    'Progress',
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.primaryDark,
-                                    ),
-                                  ),
-                                ),
-                                if (canSend)
-                                  TextButton.icon(
-                                    onPressed: _isProcessing
-                                        ? null
-                                        : () => showSendProgressSheet(
-                                            context,
-                                            nextNumber: submissions.length + 1,
-                                            onSend: (title, link) =>
-                                                _sendProgress(
-                                                  task,
-                                                  title,
-                                                  link,
-                                                ),
-                                          ),
-                                    style: TextButton.styleFrom(
-                                      foregroundColor: AppColors.textPrimary,
-                                      textStyle: const TextStyle(
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    ),
-                                    icon: const Icon(Icons.add_rounded),
-                                    label: const Text('Kirim Pembaruan'),
-                                  ),
-                              ],
+                      child: isPm
+                          ? _pmProgress(task, submissions, session, canReview)
+                          : _memberProgress(
+                              task,
+                              submissions,
+                              session,
+                              canSend,
                             ),
-                          ),
-                          const SizedBox(height: 8),
-                          _StatusBanner(task: task),
-                          ..._timeline(
-                            submissions,
-                            session,
-                            canReview && !_isProcessing,
-                          ),
-                          if (submissions.isEmpty)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 32),
-                              child: Center(
-                                child: Column(
-                                  children: [
-                                    const Icon(
-                                      Icons.inbox_outlined,
-                                      size: 40,
-                                      color: AppColors.textHint,
-                                    ),
-                                    const SizedBox(height: 8),
-                                    Text(
-                                      canSend
-                                          ? 'Belum ada progres.\nTekan '
-                                                '"Kirim Pembaruan" untuk '
-                                                'mengirim preview pertama.'
-                                          : 'Belum ada progres yang '
-                                                'dikirim tim.',
-                                      textAlign: TextAlign.center,
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        height: 1.4,
-                                        color: AppColors.textSecondary,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
                     ),
                   ),
                 ],
@@ -206,12 +144,155 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
     );
   }
 
-  /// Kiriman & tinjauan digabung lalu diurutkan dari yang terbaru.
-  List<Widget> _timeline(
+  // ------------------------------------------------------------ PM
+  Widget _pmProgress(
+    Task task,
     List<Submission> submissions,
     SessionProvider session,
     bool canReview,
   ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const _SectionHeader(title: 'Progress'),
+        const SizedBox(height: 8),
+        _StatusBanner(task: task),
+        ..._timeline(submissions, session, canReview && !_isProcessing),
+        if (submissions.isEmpty)
+          const _EmptyProgress(message: 'Belum ada progres yang dikirim tim.'),
+      ],
+    );
+  }
+
+  // ------------------------------------------------------------ Anggota
+  Widget _memberProgress(
+    Task task,
+    List<Submission> submissions,
+    SessionProvider session,
+    bool canSend,
+  ) {
+    // Kembali ke riwayat jika tampilan yang dibuka sudah tidak berlaku
+    // (misalnya tugas dibatalkan PM saat anggota sedang mengisi form).
+    var view = _memberView;
+    final opened = submissions
+        .where((s) => s.id == _openedReviewId && s.isReviewed)
+        .firstOrNull;
+    if ((view == _MemberView.upload && !canSend) ||
+        (view == _MemberView.review && opened == null)) {
+      view = _MemberView.progress;
+    }
+
+    switch (view) {
+      case _MemberView.upload:
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _SectionHeader(
+              title: 'Unggah Pembaruan',
+              // Key berbeda dari tombol "Kirim Pembaruan" agar Flutter tidak
+              // menganimasikan gaya teks antar-tombol (gaya tidak kompatibel).
+              action: TextButton(
+                key: const ValueKey('upload-cancel'),
+                onPressed: _isProcessing
+                    ? null
+                    : () => _showMemberView(_MemberView.progress),
+                child: const Text('Batal'),
+              ),
+            ),
+            const SizedBox(height: 8),
+            UploadProgressCard(
+              user: session.currentUser,
+              nextNumber: submissions.length + 1,
+              isSending: _isProcessing,
+              onSend: (title, link) => _sendProgress(task, title, link),
+            ),
+          ],
+        );
+
+      case _MemberView.review:
+        final reviewed = opened!;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _SectionHeader(
+              title: 'Tinjau',
+              onBack: () => _showMemberView(_MemberView.progress),
+            ),
+            const SizedBox(height: 8),
+            ReviewDetailCard(
+              submission: reviewed,
+              author: session.userById(reviewed.authorId),
+            ),
+            if (reviewed.reviewStatus == ReviewStatus.revision && canSend) ...[
+              const SizedBox(height: 4),
+              const Text(
+                'Perbaiki sesuai catatan di atas, lalu kirim pembaruan terbaru.',
+                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: 10),
+              WideButton(
+                label: 'Kirim Pembaruan',
+                icon: Icons.add_rounded,
+                onPressed: () => _showMemberView(_MemberView.upload),
+              ),
+            ],
+          ],
+        );
+
+      case _MemberView.progress:
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _SectionHeader(
+              title: 'Progress',
+              action: canSend
+                  ? TextButton.icon(
+                      key: const ValueKey('upload-open'),
+                      onPressed: _isProcessing
+                          ? null
+                          : () => _showMemberView(_MemberView.upload),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.textPrimary,
+                        textStyle: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      icon: const Icon(Icons.add_rounded),
+                      label: const Text('Kirim Pembaruan'),
+                    )
+                  : null,
+            ),
+            const SizedBox(height: 8),
+            _StatusBanner(task: task),
+            ..._timeline(
+              submissions,
+              session,
+              false,
+              onOpenReview: (s) =>
+                  _showMemberView(_MemberView.review, reviewId: s.id),
+            ),
+            if (submissions.isEmpty)
+              _EmptyProgress(
+                message: canSend
+                    ? 'Belum ada progres.\nTekan "Kirim Pembaruan" untuk '
+                          'mengirim hasil kerja pertamamu.'
+                    : 'Belum ada progres.',
+              ),
+          ],
+        );
+    }
+  }
+
+  /// Kiriman & tinjauan digabung lalu diurutkan dari yang terbaru.
+  /// [onOpenReview] diisi pada tampilan anggota: kartu kiriman tanpa tombol,
+  /// kartu tinjauan dengan tombol "Tinjau".
+  List<Widget> _timeline(
+    List<Submission> submissions,
+    SessionProvider session,
+    bool canReview, {
+    void Function(Submission submission)? onOpenReview,
+  }) {
     final events = <(DateTime, Widget)>[];
     for (final s in submissions) {
       events.add((
@@ -221,6 +302,7 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
           submission: s,
           author: session.userById(s.authorId),
           canReview: canReview,
+          showActions: onOpenReview == null,
           onReview: (status, message) => _review(s, status, message),
         ),
       ));
@@ -233,6 +315,7 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
             reviewer: s.reviewerId == null
                 ? null
                 : session.userById(s.reviewerId!),
+            onOpen: onOpenReview == null ? null : () => onOpenReview(s),
           ),
         ));
       }
@@ -252,7 +335,8 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
         link: link,
       );
       if (!mounted) return;
-      _toast(context, 'Progres terkirim. Menunggu tinjauan PM.');
+      _showMemberView(_MemberView.progress);
+      _toast(context, 'Pembaruan terkirim. Menunggu tinjauan PM.');
     } catch (e) {
       if (!mounted) return;
       _toast(context, 'Gagal mengirim progres: $e');
@@ -307,6 +391,85 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
+  }
+}
+
+/// Judul bagian Progress, dengan tombol kembali (opsional) di kiri
+/// dan aksi (opsional) di kanan.
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.title, this.action, this.onBack});
+
+  final String title;
+  final Widget? action;
+  final VoidCallback? onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 48,
+      child: Row(
+        children: [
+          if (onBack != null)
+            IconButton(
+              tooltip: 'Kembali ke Progress',
+              visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              onPressed: onBack,
+              icon: const Icon(
+                Icons.chevron_left_rounded,
+                color: AppColors.primaryDark,
+                size: 26,
+              ),
+            ),
+          Expanded(
+            child: Text(
+              title,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: AppColors.primaryDark,
+              ),
+            ),
+          ),
+          ?action,
+        ],
+      ),
+    );
+  }
+}
+
+class _EmptyProgress extends StatelessWidget {
+  const _EmptyProgress({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 32),
+      child: Center(
+        child: Column(
+          children: [
+            const Icon(
+              Icons.inbox_outlined,
+              size: 40,
+              color: AppColors.textHint,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 12,
+                height: 1.4,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
