@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/home/home_page.dart';
 import '../../features/notifications/notifications_page.dart';
+import '../../features/tasks/task_overview_page.dart';
 import '../../features/team/team_page.dart';
 import '../../features/workspace/new_workspace_page.dart';
 import '../../features/workspace/workspace_list_page.dart';
@@ -14,6 +15,7 @@ abstract final class AppRoutes {
   static const notifications = '/beranda/notifikasi';
   static const workspace = '/workspace';
   static const newWorkspace = '/workspace/baru';
+  static String workspaceTasks(String workspaceId) => '/workspace/$workspaceId';
   static const team = '/tim';
 }
 
@@ -51,9 +53,16 @@ GoRouter createAppRouter() {
                 path: AppRoutes.workspace,
                 builder: (context, state) => const WorkspaceListPage(),
                 routes: [
+                  // 'baru' harus di atas ':workspaceId' agar tidak dianggap id.
                   GoRoute(
                     path: 'baru',
                     builder: (context, state) => const NewWorkspacePage(),
+                  ),
+                  GoRoute(
+                    path: ':workspaceId',
+                    builder: (context, state) => TaskOverviewPage(
+                      workspaceId: state.pathParameters['workspaceId']!,
+                    ),
                   ),
                 ],
               ),

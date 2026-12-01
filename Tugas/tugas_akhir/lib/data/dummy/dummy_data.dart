@@ -101,7 +101,7 @@ abstract final class DummyData {
       status: TaskStatus.inProgress,
       assigneeIds: const [zilfanyId],
       memberIds: const [tyasId],
-      progress: 0.75,
+      stage: TaskStage.review,
     ),
     Task(
       id: 't-logo-vancastra',
@@ -114,7 +114,7 @@ abstract final class DummyData {
       priority: TaskPriority.medium,
       status: TaskStatus.inProgress,
       assigneeIds: const [tyasId],
-      progress: 0.5,
+      stage: TaskStage.brief,
     ),
     Task(
       id: 't-logo-paskib',
@@ -127,7 +127,7 @@ abstract final class DummyData {
       priority: TaskPriority.high,
       status: TaskStatus.review,
       assigneeIds: const [zilfanyId],
-      progress: 0.9,
+      stage: TaskStage.design,
     ),
     Task(
       id: 't-feeds-4am',
@@ -141,7 +141,7 @@ abstract final class DummyData {
       status: TaskStatus.draft,
       assigneeIds: const [rafiId],
       memberIds: const [zilfanyId],
-      progress: 0.1,
+      stage: TaskStage.brief,
     ),
     Task(
       id: 't-banner-4am',
@@ -153,7 +153,7 @@ abstract final class DummyData {
       priority: TaskPriority.low,
       status: TaskStatus.done,
       assigneeIds: const [tyasId],
-      progress: 1,
+      stage: TaskStage.done,
     ),
     Task(
       id: 't-reels-rice',
@@ -165,7 +165,7 @@ abstract final class DummyData {
       priority: TaskPriority.low,
       status: TaskStatus.cancelled,
       assigneeIds: const [rafiId],
-      progress: 0.3,
+      stage: TaskStage.design,
     ),
   ];
 

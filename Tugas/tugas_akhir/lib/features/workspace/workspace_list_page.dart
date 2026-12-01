@@ -154,8 +154,8 @@ class _WorkspaceListPageState extends State<WorkspaceListPage> {
                       child: WorkspaceCard(
                         workspace: w,
                         activeTasks: project.activeTaskCount(w.id),
-                        // TODO(feature/tugas-overview): buka daftar tugas workspace.
-                        onTap: () {},
+                        onTap: () =>
+                            context.push(AppRoutes.workspaceTasks(w.id)),
                       ),
                     ),
                 if (_sort != WorkspaceSort.newest && workspaces.isNotEmpty)

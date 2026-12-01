@@ -21,6 +21,29 @@ enum TaskPriority {
   final String label;
 }
 
+/// Tahap pengerjaan tugas. Progres mengikuti tahap, tidak diisi manual,
+/// dan tahap hanya bisa naik (tidak pernah turun).
+enum TaskStage {
+  /// PM membuat tugas.
+  brief('Brief', 0.25),
+
+  /// Tim mengirim preview pertama.
+  design('Design', 0.5),
+
+  /// PM memberi tinjauan (revisi).
+  review('Review', 0.75),
+
+  /// PM menyetujui hasil akhir.
+  done('Selesai', 1);
+
+  const TaskStage(this.label, this.progress);
+  final String label;
+  final double progress;
+
+  /// Tahap tertinggi antara ini dan [other].
+  TaskStage atLeast(TaskStage other) => index >= other.index ? this : other;
+}
+
 class Task {
   const Task({
     required this.id,
@@ -34,7 +57,7 @@ class Task {
     this.status = TaskStatus.inProgress,
     this.assigneeIds = const [],
     this.memberIds = const [],
-    this.progress = 0,
+    this.stage = TaskStage.brief,
   });
 
   final String id;
@@ -57,8 +80,10 @@ class Task {
   /// Anggota tim lain yang terlibat.
   final List<String> memberIds;
 
-  /// 0.0 - 1.0
-  final double progress;
+  final TaskStage stage;
+
+  /// 0.25 / 0.5 / 0.75 / 1.0, mengikuti [stage].
+  double get progress => stage.progress;
 
   bool get isOverdue => status.isActive && deadline.isBefore(DateTime.now());
 
@@ -75,7 +100,7 @@ class Task {
     TaskStatus? status,
     List<String>? assigneeIds,
     List<String>? memberIds,
-    double? progress,
+    TaskStage? stage,
   }) {
     return Task(
       id: id,
@@ -89,7 +114,7 @@ class Task {
       status: status ?? this.status,
       assigneeIds: assigneeIds ?? this.assigneeIds,
       memberIds: memberIds ?? this.memberIds,
-      progress: progress ?? this.progress,
+      stage: stage ?? this.stage,
     );
   }
 }
