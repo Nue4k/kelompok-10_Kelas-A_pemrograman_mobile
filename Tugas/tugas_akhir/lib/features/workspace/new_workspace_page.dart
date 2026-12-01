@@ -28,6 +28,7 @@ class _NewWorkspacePageState extends State<NewWorkspacePage> {
 
   /// true setelah berhasil disimpan, agar tidak muncul dialog "buang perubahan".
   bool _saved = false;
+  bool _loading = false;
 
   @override
   void initState() {
@@ -64,25 +65,40 @@ class _NewWorkspacePageState extends State<NewWorkspacePage> {
     return null;
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     FocusScope.of(context).unfocus();
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validate() || _loading) return;
 
-    final workspace = context.read<ProjectProvider>().addWorkspace(
-      name: _nameController.text,
-      description: _descController.text,
-      creatorId: context.read<SessionProvider>().currentUser.id,
-    );
-    setState(() => _saved = true);
-
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text('Workspace "${workspace.name}" berhasil dibuat'),
-        ),
+    setState(() => _loading = true);
+    try {
+      final workspace = await context.read<ProjectProvider>().addWorkspace(
+        name: _nameController.text,
+        description: _descController.text,
+        creatorId: context.read<SessionProvider>().currentUser.id,
       );
-    Navigator.of(context).pop();
+      if (!mounted) return;
+      setState(() {
+        _saved = true;
+        _loading = false;
+      });
+
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('Workspace "${workspace.name}" berhasil dibuat'),
+          ),
+        );
+      Navigator.of(context).pop();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text('Gagal membuat workspace: $e')),
+        );
+    }
   }
 
   Future<void> _confirmDiscard() async {
@@ -99,9 +115,9 @@ class _NewWorkspacePageState extends State<NewWorkspacePage> {
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: !_isDirty,
+      canPop: !_isDirty && !_loading,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _confirmDiscard();
+        if (!didPop && !_loading) _confirmDiscard();
       },
       child: AppBackground(
         child: Column(
@@ -109,7 +125,7 @@ class _NewWorkspacePageState extends State<NewWorkspacePage> {
             GradientHeader(
               title: 'Workspace Baru',
               showBack: true,
-              onBack: () => Navigator.of(context).maybePop(),
+              onBack: _loading ? null : () => Navigator.of(context).maybePop(),
             ),
             Expanded(
               child: Form(
@@ -146,7 +162,9 @@ class _NewWorkspacePageState extends State<NewWorkspacePage> {
                       alignment: Alignment.centerRight,
                       child: GradientButton(
                         label: 'Buat',
-                        onPressed: _nameController.text.trim().isEmpty
+                        isLoading: _loading,
+                        onPressed:
+                            _nameController.text.trim().isEmpty || _loading
                             ? null
                             : _submit,
                       ),

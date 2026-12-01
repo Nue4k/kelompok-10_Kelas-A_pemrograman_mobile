@@ -16,16 +16,23 @@ import 'widgets/task_info_section.dart';
 ///
 /// - Anggota yang terlibat dapat mengirim progres selama tugas aktif.
 /// - PM dapat meninjau kiriman (Revisi / ACC) dan membatalkan tugas.
-class TaskDetailPage extends StatelessWidget {
+class TaskDetailPage extends StatefulWidget {
   const TaskDetailPage({super.key, required this.taskId});
 
   final String taskId;
 
   @override
+  State<TaskDetailPage> createState() => _TaskDetailPageState();
+}
+
+class _TaskDetailPageState extends State<TaskDetailPage> {
+  bool _isProcessing = false;
+
+  @override
   Widget build(BuildContext context) {
     final project = context.watch<ProjectProvider>();
     final session = context.watch<SessionProvider>();
-    final task = project.taskById(taskId);
+    final task = project.taskById(widget.taskId);
 
     if (task == null) {
       return const Scaffold(
@@ -49,7 +56,11 @@ class TaskDetailPage extends StatelessWidget {
     final user = session.currentUser;
     final isPm = session.isProjectManager;
     final isInvolved = task.involvedUserIds.contains(user.id);
-    final canSend = !isPm && isInvolved && task.status.isActive;
+    final canSend =
+        !isPm &&
+        isInvolved &&
+        task.status.isActive &&
+        task.status != TaskStatus.draft;
     final canReview = isPm && task.status.isActive;
     final submissions = project.submissionsForTask(task.id);
 
@@ -63,9 +74,15 @@ class TaskDetailPage extends StatelessWidget {
               subtitle: project.workspaceById(task.workspaceId)?.name,
               showBack: true,
               trailing: isPm && task.status != TaskStatus.done
-                  ? _PmMenu(task: task)
+                  ? _PmMenu(
+                      task: task,
+                      enabled: !_isProcessing,
+                      onUpdateStatus: (status) =>
+                          _updateTaskStatus(task, status),
+                    )
                   : null,
             ),
+            if (_isProcessing) const LinearProgressIndicator(minHeight: 2),
             Expanded(
               child: CustomScrollView(
                 slivers: [
@@ -114,16 +131,18 @@ class TaskDetailPage extends StatelessWidget {
                                 ),
                                 if (canSend)
                                   TextButton.icon(
-                                    onPressed: () => showSendProgressSheet(
-                                      context,
-                                      nextNumber: submissions.length + 1,
-                                      onSend: (title, link) => _sendProgress(
-                                        context,
-                                        task,
-                                        title,
-                                        link,
-                                      ),
-                                    ),
+                                    onPressed: _isProcessing
+                                        ? null
+                                        : () => showSendProgressSheet(
+                                            context,
+                                            nextNumber: submissions.length + 1,
+                                            onSend: (title, link) =>
+                                                _sendProgress(
+                                                  task,
+                                                  title,
+                                                  link,
+                                                ),
+                                          ),
                                     style: TextButton.styleFrom(
                                       foregroundColor: AppColors.textPrimary,
                                       textStyle: const TextStyle(
@@ -140,10 +159,9 @@ class TaskDetailPage extends StatelessWidget {
                           const SizedBox(height: 8),
                           _StatusBanner(task: task),
                           ..._timeline(
-                            context,
                             submissions,
                             session,
-                            canReview,
+                            canReview && !_isProcessing,
                           ),
                           if (submissions.isEmpty)
                             Padding(
@@ -190,7 +208,6 @@ class TaskDetailPage extends StatelessWidget {
 
   /// Kiriman & tinjauan digabung lalu diurutkan dari yang terbaru.
   List<Widget> _timeline(
-    BuildContext context,
     List<Submission> submissions,
     SessionProvider session,
     bool canReview,
@@ -204,7 +221,7 @@ class TaskDetailPage extends StatelessWidget {
           submission: s,
           author: session.userById(s.authorId),
           canReview: canReview,
-          onReview: (status, message) => _review(context, s, status, message),
+          onReview: (status, message) => _review(s, status, message),
         ),
       ));
       if (s.isReviewed) {
@@ -224,39 +241,66 @@ class TaskDetailPage extends StatelessWidget {
     return [for (final e in events) e.$2];
   }
 
-  void _sendProgress(
-    BuildContext context,
-    Task task,
-    String title,
-    String link,
-  ) {
-    context.read<ProjectProvider>().addSubmission(
-      taskId: task.id,
-      authorId: context.read<SessionProvider>().currentUser.id,
-      title: title,
-      link: link,
-    );
-    _toast(context, 'Progres terkirim. Menunggu tinjauan PM.');
+  Future<void> _sendProgress(Task task, String title, String link) async {
+    if (_isProcessing) return;
+    setState(() => _isProcessing = true);
+    try {
+      await context.read<ProjectProvider>().addSubmission(
+        taskId: task.id,
+        authorId: context.read<SessionProvider>().currentUser.id,
+        title: title,
+        link: link,
+      );
+      if (!mounted) return;
+      _toast(context, 'Progres terkirim. Menunggu tinjauan PM.');
+    } catch (e) {
+      if (!mounted) return;
+      _toast(context, 'Gagal mengirim progres: $e');
+    } finally {
+      if (mounted) setState(() => _isProcessing = false);
+    }
   }
 
-  void _review(
-    BuildContext context,
+  Future<void> _review(
     Submission submission,
     ReviewStatus status,
     String message,
-  ) {
-    context.read<ProjectProvider>().reviewSubmission(
-      submissionId: submission.id,
-      reviewerId: context.read<SessionProvider>().currentUser.id,
-      status: status,
-      message: message,
-    );
-    _toast(
-      context,
-      status == ReviewStatus.approved
-          ? 'Tugas disetujui dan ditandai selesai.'
-          : 'Revisi dikirim ke tim.',
-    );
+  ) async {
+    if (_isProcessing) return;
+    setState(() => _isProcessing = true);
+    try {
+      await context.read<ProjectProvider>().reviewSubmission(
+        submissionId: submission.id,
+        reviewerId: context.read<SessionProvider>().currentUser.id,
+        status: status,
+        message: message,
+      );
+      if (!mounted) return;
+      _toast(
+        context,
+        status == ReviewStatus.approved
+            ? 'Tugas disetujui dan ditandai selesai.'
+            : 'Revisi dikirim ke tim.',
+      );
+    } catch (e) {
+      if (!mounted) return;
+      _toast(context, 'Gagal mengirim tinjauan: $e');
+    } finally {
+      if (mounted) setState(() => _isProcessing = false);
+    }
+  }
+
+  Future<void> _updateTaskStatus(Task task, TaskStatus status) async {
+    if (_isProcessing) return;
+    setState(() => _isProcessing = true);
+    try {
+      await context.read<ProjectProvider>().updateTaskStatus(task.id, status);
+    } catch (e) {
+      if (!mounted) return;
+      _toast(context, 'Gagal memperbarui status tugas: $e');
+    } finally {
+      if (mounted) setState(() => _isProcessing = false);
+    }
   }
 
   static void _toast(BuildContext context, String message) {
@@ -276,6 +320,11 @@ class _StatusBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final (IconData icon, String text, Color color)? info =
         switch (task.status) {
+          TaskStatus.draft => (
+            Icons.edit_note_rounded,
+            'Tugas ini masih berupa draf.',
+            AppColors.draft,
+          ),
           TaskStatus.done => (
             Icons.verified_rounded,
             'Tugas telah disetujui dan selesai.',
@@ -313,17 +362,24 @@ class _StatusBanner extends StatelessWidget {
   }
 }
 
-enum _PmAction { cancel, reactivate }
+enum _PmAction { publish, cancel, reactivate }
 
-/// Menu ⋮ khusus PM: batalkan / aktifkan kembali tugas.
+/// Menu ⋮ khusus PM: mulai kerjakan / batalkan / aktifkan kembali tugas.
 class _PmMenu extends StatelessWidget {
-  const _PmMenu({required this.task});
+  const _PmMenu({
+    required this.task,
+    required this.enabled,
+    required this.onUpdateStatus,
+  });
 
   final Task task;
+  final bool enabled;
+  final Future<void> Function(TaskStatus status) onUpdateStatus;
 
   Future<void> _onSelected(BuildContext context, _PmAction action) async {
-    final project = context.read<ProjectProvider>();
     switch (action) {
+      case _PmAction.publish:
+        await onUpdateStatus(TaskStatus.inProgress);
       case _PmAction.cancel:
         final ok = await showDialog<bool>(
           context: context,
@@ -346,20 +402,26 @@ class _PmMenu extends StatelessWidget {
           ),
         );
         if (ok == true) {
-          project.updateTaskStatus(task.id, TaskStatus.cancelled);
+          await onUpdateStatus(TaskStatus.cancelled);
         }
       case _PmAction.reactivate:
-        project.updateTaskStatus(task.id, TaskStatus.inProgress);
+        await onUpdateStatus(TaskStatus.inProgress);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return PopupMenuButton<_PmAction>(
+      enabled: enabled,
       tooltip: 'Opsi tugas',
       icon: const Icon(Icons.more_vert_rounded, color: Colors.white),
       onSelected: (a) => _onSelected(context, a),
       itemBuilder: (_) => [
+        if (task.status == TaskStatus.draft)
+          const PopupMenuItem(
+            value: _PmAction.publish,
+            child: Text('Mulai Kerjakan'),
+          ),
         if (task.status.isActive)
           const PopupMenuItem(
             value: _PmAction.cancel,

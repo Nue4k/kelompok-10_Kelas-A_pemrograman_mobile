@@ -4,15 +4,16 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/auth_routes.dart';
 import '../../features/home/home_page.dart';
 import '../../features/notifications/notifications_page.dart';
-import '../../features/task_detail/task_detail_page.dart';
-import '../../features/tasks/new_task_page.dart';
-import '../../features/tasks/task_overview_page.dart';
 import '../../features/profile/language_page.dart';
 import '../../features/profile/manage_profile_page.dart';
 import '../../features/profile/password_security_page.dart';
 import '../../features/profile/profile_page.dart';
+import '../../features/task_detail/task_detail_page.dart';
+import '../../features/tasks/new_task_page.dart';
+import '../../features/tasks/task_overview_page.dart';
 import '../../features/workspace/new_workspace_page.dart';
 import '../../features/workspace/workspace_list_page.dart';
+import '../../providers/session_provider.dart';
 import '../../shared/widgets/main_shell.dart';
 
 /// Daftar path halaman. Tambahkan route baru di sini per fitur.
@@ -31,15 +32,48 @@ abstract final class AppRoutes {
   static String taskDetail(String taskId) => '/tugas/$taskId';
 }
 
-final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
+const _authRoutes = {
+  AuthRoutes.login,
+  AuthRoutes.registerAgency,
+  AuthRoutes.inviteAgency,
+  AuthRoutes.joinWorkspace,
+  AuthRoutes.registerAccount,
+};
 
 /// Halaman yang memakai bottom nav dimasukkan ke salah satu branch.
 /// Halaman full-screen (tanpa bottom nav) dipasang dengan
-/// `parentNavigatorKey: _rootNavigatorKey`.
-GoRouter createAppRouter() {
+/// `parentNavigatorKey: rootNavigatorKey`.
+GoRouter createAppRouter(SessionProvider session) {
+  final rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
+
   return GoRouter(
-    navigatorKey: _rootNavigatorKey,
+    navigatorKey: rootNavigatorKey,
     initialLocation: AuthRoutes.splash,
+    refreshListenable: session,
+    redirect: (context, state) {
+      final location = state.matchedLocation;
+      switch (session.status) {
+        case SessionStatus.loading:
+          return location == AuthRoutes.splash ? null : AuthRoutes.splash;
+        case SessionStatus.signedOut:
+          if (location == AuthRoutes.splash ||
+              !_authRoutes.contains(location)) {
+            return AuthRoutes.login;
+          }
+          return null;
+        case SessionStatus.signedIn:
+          if (location == AuthRoutes.splash ||
+              _authRoutes.contains(location)) {
+            return AppRoutes.home;
+          }
+          if (!session.isProjectManager &&
+              (location == AppRoutes.newWorkspace ||
+                  location.endsWith('/tugas-baru'))) {
+            return AppRoutes.workspace;
+          }
+          return null;
+      }
+    },
     routes: [
       ...buildAuthRoutes(),
       StatefulShellRoute.indexedStack(
@@ -80,7 +114,7 @@ GoRouter createAppRouter() {
                       // Layar penuh (tanpa bottom nav), sesuai desain.
                       GoRoute(
                         path: 'tugas-baru',
-                        parentNavigatorKey: _rootNavigatorKey,
+                        parentNavigatorKey: rootNavigatorKey,
                         builder: (context, state) => NewTaskPage(
                           workspaceId: state.pathParameters['workspaceId']!,
                         ),

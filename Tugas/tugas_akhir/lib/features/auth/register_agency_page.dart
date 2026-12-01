@@ -25,7 +25,6 @@ class _RegisterAgencyPageState extends State<RegisterAgencyPage> {
 
   String? _nameError;
   bool _submitted = false;
-  bool _loading = false;
 
   @override
   void dispose() {
@@ -48,7 +47,7 @@ class _RegisterAgencyPageState extends State<RegisterAgencyPage> {
   }
 
   /// Kode undangan: 3 huruf + 6 angka, contoh "GBS790383".
-  String _generateAgencyId() {
+  String _generateJoinCode() {
     final random = Random();
     final letters = List.generate(
       3,
@@ -57,7 +56,7 @@ class _RegisterAgencyPageState extends State<RegisterAgencyPage> {
     return '$letters${100000 + random.nextInt(900000)}';
   }
 
-  Future<void> _submit() async {
+  void _submit() {
     FocusScope.of(context).unfocus();
     setState(() {
       _submitted = true;
@@ -65,16 +64,12 @@ class _RegisterAgencyPageState extends State<RegisterAgencyPage> {
     });
     if (_nameError != null) return;
 
-    setState(() => _loading = true);
-    await Future<void>.delayed(const Duration(milliseconds: 500));
-    if (!mounted) return;
-    setState(() => _loading = false);
-
     context.push(
       AuthRoutes.inviteAgency,
       extra: InviteAgencyArgs(
         agencyName: _nameController.text.trim(),
-        agencyId: _generateAgencyId(),
+        agencyDescription: _descController.text.trim(),
+        joinCode: _generateJoinCode(),
       ),
     );
   }
@@ -124,8 +119,7 @@ class _RegisterAgencyPageState extends State<RegisterAgencyPage> {
           const SizedBox(height: 22),
           AuthButton(
             label: 'Daftar Agensi',
-            isLoading: _loading,
-            onPressed: _isFilled && !_loading ? _submit : null,
+            onPressed: _isFilled ? _submit : null,
           ),
         ],
       ),

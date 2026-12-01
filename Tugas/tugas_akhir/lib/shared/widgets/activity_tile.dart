@@ -28,6 +28,7 @@ class ActivityTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final session = context.watch<SessionProvider>();
     final project = context.watch<ProjectProvider>();
+    final currentUser = session.currentUser;
     final actor = session.userById(activity.actorId);
     final taskTitle = activity.taskId == null
         ? null
@@ -57,7 +58,7 @@ class ActivityTile extends StatelessWidget {
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      if (!activity.isRead) ...[
+                      if (!activity.isReadBy(currentUser.id)) ...[
                         const _UnreadDot(),
                         const SizedBox(width: 6),
                       ],

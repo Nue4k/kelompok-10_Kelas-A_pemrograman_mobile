@@ -45,6 +45,8 @@ class _NewTaskPageState extends State<NewTaskPage> {
   /// Setelah tombol Unggah ditekan sekali, error divalidasi ulang tiap perubahan.
   bool _submitted = false;
   bool _saved = false;
+  bool _loading = false;
+  bool _savingAsDraft = false;
 
   @override
   void dispose() {
@@ -119,31 +121,56 @@ class _NewTaskPageState extends State<NewTaskPage> {
   });
 
   // ------------------------------------------------------------ Simpan
-  void _submit() {
+  Future<void> _submit({bool asDraft = false}) async {
     FocusScope.of(context).unfocus();
-    setState(() => _submitted = true);
-    if (!_formKey.currentState!.validate()) return;
+    setState(() {
+      _submitted = true;
+      _savingAsDraft = asDraft;
+    });
+    if (!_formKey.currentState!.validate() || _loading) return;
 
-    final task = context.read<ProjectProvider>().addTask(
-      workspaceId: widget.workspaceId,
-      title: _titleController.text,
-      description: _descController.text,
-      category: _categoryController.text.trim().isEmpty
-          ? 'Umum'
-          : _categoryController.text.trim(),
-      deadline: _deadline!,
-      priority: _priority!,
-      assigneeIds: List.of(_assigneeIds),
-      creatorId: context.read<SessionProvider>().currentUser.id,
-    );
-    setState(() => _saved = true);
-
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text('Tugas "${task.title}" berhasil dibuat')),
+    setState(() => _loading = true);
+    try {
+      final task = await context.read<ProjectProvider>().addTask(
+        workspaceId: widget.workspaceId,
+        title: _titleController.text,
+        description: _descController.text,
+        category: _categoryController.text.trim().isEmpty
+            ? 'Umum'
+            : _categoryController.text.trim(),
+        deadline: _deadline!,
+        priority: _priority ?? TaskPriority.medium,
+        status: asDraft ? TaskStatus.draft : TaskStatus.inProgress,
+        assigneeIds: List.of(_assigneeIds),
+        creatorId: context.read<SessionProvider>().currentUser.id,
       );
-    Navigator.of(context).pop(task);
+      if (!mounted) return;
+      setState(() {
+        _saved = true;
+        _loading = false;
+      });
+
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              asDraft
+                  ? 'Tugas "${task.title}" disimpan sebagai draf'
+                  : 'Tugas "${task.title}" berhasil dibuat',
+            ),
+          ),
+        );
+      Navigator.of(context).pop(task);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text('Gagal membuat tugas: $e')),
+        );
+    }
   }
 
   Future<void> _confirmDiscard() async {
@@ -164,9 +191,9 @@ class _NewTaskPageState extends State<NewTaskPage> {
     final team = session.teamMembers;
 
     return PopScope(
-      canPop: !_isDirty,
+      canPop: !_isDirty && !_loading,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _confirmDiscard();
+        if (!didPop && !_loading) _confirmDiscard();
       },
       child: Scaffold(
         body: AppBackground(
@@ -175,7 +202,9 @@ class _NewTaskPageState extends State<NewTaskPage> {
               GradientHeader(
                 title: 'Tambah Tugas',
                 showBack: true,
-                onBack: () => Navigator.of(context).maybePop(),
+                onBack: _loading
+                    ? null
+                    : () => Navigator.of(context).maybePop(),
               ),
               Expanded(
                 child: Form(
@@ -263,7 +292,8 @@ class _NewTaskPageState extends State<NewTaskPage> {
                             // ---------------------------------- Penanggung jawab
                             const _FieldLabel('Penanggung Jawab'),
                             FormField<void>(
-                              validator: (_) => _assigneeIds.isEmpty
+                              validator: (_) =>
+                                  !_savingAsDraft && _assigneeIds.isEmpty
                                   ? 'Pilih minimal satu penanggung jawab'
                                   : null,
                               builder: (field) => Column(
@@ -325,7 +355,8 @@ class _NewTaskPageState extends State<NewTaskPage> {
                             // ---------------------------------- Prioritas
                             const _FieldLabel('Tingkat Prioritas'),
                             FormField<void>(
-                              validator: (_) => _priority == null
+                              validator: (_) =>
+                                  !_savingAsDraft && _priority == null
                                   ? 'Pilih tingkat prioritas'
                                   : null,
                               builder: (field) => Column(
@@ -379,12 +410,33 @@ class _NewTaskPageState extends State<NewTaskPage> {
                         ),
                       ),
                       const SizedBox(height: 16),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: GradientButton(
-                          label: 'Unggah',
-                          onPressed: _submit,
-                        ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          OutlinedButton(
+                            onPressed: _loading
+                                ? null
+                                : () => _submit(asDraft: true),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppColors.primary,
+                              side: const BorderSide(color: AppColors.primary),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 12,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                            child: const Text('Simpan Draf'),
+                          ),
+                          const SizedBox(width: 10),
+                          GradientButton(
+                            label: 'Unggah',
+                            isLoading: _loading,
+                            onPressed: _loading ? null : () => _submit(),
+                          ),
+                        ],
                       ),
                     ],
                   ),

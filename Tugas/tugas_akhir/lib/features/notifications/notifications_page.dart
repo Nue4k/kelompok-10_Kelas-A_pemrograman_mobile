@@ -32,7 +32,9 @@ class NotificationsPage extends StatelessWidget {
             showBack: true,
             trailing: IconButton(
               tooltip: 'Tandai semua dibaca',
-              onPressed: unread == 0 ? null : project.markAllActivitiesRead,
+              onPressed: unread == 0
+                  ? null
+                  : () => project.markAllActivitiesRead(user.id),
               icon: Icon(
                 Icons.done_all_rounded,
                 color: Colors.white.withValues(alpha: unread == 0 ? 0.4 : 1),
@@ -53,7 +55,7 @@ class NotificationsPage extends StatelessWidget {
                     itemBuilder: (context, i) {
                       final activity = activities[i];
                       return ColoredBox(
-                        color: activity.isRead
+                        color: activity.isReadBy(user.id)
                             ? Colors.transparent
                             : AppColors.inProgressBg.withValues(alpha: 0.6),
                         child: ActivityTile(
@@ -63,7 +65,7 @@ class NotificationsPage extends StatelessWidget {
                             vertical: 12,
                           ),
                           onTap: () {
-                            project.markActivityRead(activity.id);
+                            project.markActivityRead(activity.id, user.id);
                             final taskId = activity.taskId;
                             if (taskId != null &&
                                 project.taskById(taskId) != null) {
