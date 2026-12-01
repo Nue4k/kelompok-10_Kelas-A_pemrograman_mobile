@@ -270,8 +270,7 @@ class _TaskOverviewPageState extends State<TaskOverviewPage> {
                           .nonNulls
                           .toList(),
                       showDate: isSearching,
-                      // TODO(feature/detail-tugas): buka detail tugas.
-                      onTap: () {},
+                      onTap: () => context.push(AppRoutes.taskDetail(task.id)),
                     ),
               ],
             ),

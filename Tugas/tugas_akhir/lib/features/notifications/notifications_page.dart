@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../providers/project_provider.dart';
 import '../../providers/session_provider.dart';
@@ -60,8 +62,14 @@ class NotificationsPage extends StatelessWidget {
                             horizontal: 16,
                             vertical: 12,
                           ),
-                          // TODO(feature/detail-tugas): buka detail tugas terkait.
-                          onTap: () => project.markActivityRead(activity.id),
+                          onTap: () {
+                            project.markActivityRead(activity.id);
+                            final taskId = activity.taskId;
+                            if (taskId != null &&
+                                project.taskById(taskId) != null) {
+                              context.push(AppRoutes.taskDetail(taskId));
+                            }
+                          },
                         ),
                       );
                     },

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/home/home_page.dart';
 import '../../features/notifications/notifications_page.dart';
+import '../../features/task_detail/task_detail_page.dart';
 import '../../features/tasks/new_task_page.dart';
 import '../../features/tasks/task_overview_page.dart';
 import '../../features/team/team_page.dart';
@@ -20,6 +21,7 @@ abstract final class AppRoutes {
   static String newTask(String workspaceId) =>
       '/workspace/$workspaceId/tugas-baru';
   static const team = '/tim';
+  static String taskDetail(String taskId) => '/tugas/$taskId';
 }
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
@@ -90,6 +92,14 @@ GoRouter createAppRouter() {
             ],
           ),
         ],
+      ),
+
+      // Detail tugas: layar penuh, bisa dibuka dari Beranda, Notifikasi,
+      // maupun Tugas Overview.
+      GoRoute(
+        path: '/tugas/:taskId',
+        builder: (context, state) =>
+            TaskDetailPage(taskId: state.pathParameters['taskId']!),
       ),
     ],
   );

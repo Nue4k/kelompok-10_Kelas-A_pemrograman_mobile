@@ -57,7 +57,7 @@ class HomePage extends StatelessWidget {
                 const SizedBox(height: 10),
                 UpcomingTasksCarousel(
                   tasks: upcoming.take(_maxUpcoming).toList(),
-                  // TODO(feature/detail-tugas): buka halaman detail tugas.
+                  onTaskTap: (t) => context.push(AppRoutes.taskDetail(t.id)),
                 ),
                 const SizedBox(height: 20),
                 SectionTitle(
