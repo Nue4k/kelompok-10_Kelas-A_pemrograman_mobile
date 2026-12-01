@@ -46,3 +46,8 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Firebase & Rules Test
+*-debug.log
+rules_test/node_modules/
+/android/build/
