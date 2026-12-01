@@ -121,6 +121,7 @@ class ProjectProvider extends ChangeNotifier {
       deadline: deadline,
       priority: priority,
       status: TaskStatus.inProgress,
+      stage: TaskStage.brief, // 25%: tugas baru dibuat PM
       assigneeIds: assigneeIds,
       memberIds: memberIds,
     );
@@ -154,7 +155,8 @@ class ProjectProvider extends ChangeNotifier {
       _submissions.where((s) => s.taskId == taskId).toList()
         ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
 
-  /// Anggota mengirim progres. Status tugas berubah menjadi Review.
+  /// Anggota mengirim progres.
+  /// Status tugas → Review (menunggu tinjauan), tahap minimal Design (50%).
   Submission addSubmission({
     required String taskId,
     required String authorId,
@@ -174,7 +176,10 @@ class ProjectProvider extends ChangeNotifier {
     final task = taskById(taskId);
     if (task != null) {
       final i = _tasks.indexOf(task);
-      _tasks[i] = task.copyWith(status: TaskStatus.review);
+      _tasks[i] = task.copyWith(
+        status: TaskStatus.review,
+        stage: task.stage.atLeast(TaskStage.design),
+      );
     }
     _log(
       ActivityType.submissionSent,
@@ -187,8 +192,8 @@ class ProjectProvider extends ChangeNotifier {
   }
 
   /// PM meninjau progres.
-  /// - Revisi    : tugas kembali ke status Dikerjakan.
-  /// - Disetujui : tugas ditandai Selesai (progress 100%).
+  /// - Revisi    : status kembali Dikerjakan, tahap minimal Review (75%).
+  /// - Disetujui : status Selesai, tahap Selesai (100%).
   void reviewSubmission({
     required String submissionId,
     required String reviewerId,
@@ -209,10 +214,13 @@ class ProjectProvider extends ChangeNotifier {
     if (task != null) {
       final t = _tasks.indexOf(task);
       _tasks[t] = switch (status) {
-        ReviewStatus.revision => task.copyWith(status: TaskStatus.inProgress),
+        ReviewStatus.revision => task.copyWith(
+          status: TaskStatus.inProgress,
+          stage: task.stage.atLeast(TaskStage.review),
+        ),
         ReviewStatus.approved => task.copyWith(
           status: TaskStatus.done,
-          progress: 1,
+          stage: TaskStage.done,
         ),
         ReviewStatus.pending => task,
       };
