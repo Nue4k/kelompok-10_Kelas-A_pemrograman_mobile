@@ -120,7 +120,19 @@ abstract final class DummyData {
       id: 't-logo-paskib',
       workspaceId: 'ws-paskib',
       title: 'Logo Paskib',
-      description: 'Logo untuk angkatan baru Paskib SMAGA.',
+      description:
+          'Pembuatan Logo Paskib untuk kegiatan Angkasa 2.0\n'
+          '\n'
+          'Bentuk utama :\n'
+          '  1. Memiliki unsur luar angkasa\n'
+          '  2. Terdapat angka VII\n'
+          '  3. Bentuk dasar huruf A\n'
+          '\n'
+          'Warna Primer : #17A1FA\n'
+          'Warna Sekunder : #1270B0\n'
+          '\n'
+          'Referensi : https://www.figma.com/design/'
+          'g3d9SKAawHJBM9bLFSeqyU/HIMIVERSE?node-id=154-6230',
       category: 'Desain Logo',
       startDate: _day(-5),
       deadline: _day(1, 14),
