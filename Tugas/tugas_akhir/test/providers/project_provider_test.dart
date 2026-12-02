@@ -294,5 +294,19 @@ void main() {
         expect(triggered.first.id, 'a-new');
       },
     );
+
+    test('refresh memuat ulang data terbaru dari Firestore', () async {
+      final bound = await _createBoundProject();
+      addTearDown(() {
+        bound.project.dispose();
+        bound.session.dispose();
+      });
+
+      await bound.project.refresh();
+
+      expect(bound.project.error, isNull);
+      expect(bound.project.workspaces, isNotEmpty);
+      expect(bound.project.tasks, isNotEmpty);
+    });
   });
 }

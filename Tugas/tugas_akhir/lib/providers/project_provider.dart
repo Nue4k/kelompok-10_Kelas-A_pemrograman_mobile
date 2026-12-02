@@ -183,6 +183,63 @@ class ProjectProvider extends ChangeNotifier {
     );
   }
 
+  /// Menarik ulang data workspace, tugas, progres, dan aktivitas dari Firestore.
+  Future<void> refresh() async {
+    final agencyId = _boundAgencyId;
+    final uid = _boundUid;
+    final isPm = _boundIsPm;
+    if (_disposed || agencyId == null || uid == null || isPm == null) return;
+
+    final tasksQuery = isPm
+        ? FirestorePaths.tasksCol(_db, agencyId)
+        : FirestorePaths.tasksCol(
+            _db,
+            agencyId,
+          ).where('involvedIds', arrayContains: uid);
+    final submissionsQuery = isPm
+        ? FirestorePaths.submissionsCol(_db, agencyId)
+        : FirestorePaths.submissionsCol(
+            _db,
+            agencyId,
+          ).where('involvedIds', arrayContains: uid);
+    final activitiesQuery = isPm
+        ? FirestorePaths.activitiesCol(_db, agencyId)
+        : FirestorePaths.activitiesCol(
+            _db,
+            agencyId,
+          ).where('visibleTo', arrayContainsAny: [uid, 'all']);
+
+    try {
+      final results = await Future.wait([
+        FirestorePaths.workspacesCol(_db, agencyId).get(),
+        tasksQuery.get(),
+        submissionsQuery.get(),
+        activitiesQuery.get(),
+      ]);
+      if (_disposed || _boundAgencyId != agencyId || _boundUid != uid) return;
+
+      _workspaces = results[0].docs
+          .map((d) => Workspace.fromMap(d.id, d.data()))
+          .toList()
+        ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+      _tasks = results[1].docs
+          .map((d) => Task.fromMap(d.id, d.data()))
+          .toList();
+      _submissions = results[2].docs
+          .map((d) => Submission.fromMap(d.id, d.data()))
+          .toList();
+      _activities = results[3].docs
+          .map((d) => Activity.fromMap(d.id, d.data()))
+          .toList();
+      _error = null;
+      _notify();
+    } catch (err) {
+      if (_disposed) return;
+      _error = err.toString();
+      _notify();
+    }
+  }
+
   void _updateLoadingState() {
     if (_wsLoaded && _taskLoaded && _subLoaded && _actLoaded) {
       _isLoading = false;

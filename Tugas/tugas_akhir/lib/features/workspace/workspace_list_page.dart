@@ -117,9 +117,12 @@ class _WorkspaceListPageState extends State<WorkspaceListPage> {
         children: [
           const GradientHeader(title: 'Workspace'),
           Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
-              children: [
+            child: RefreshIndicator(
+              onRefresh: () => context.read<ProjectProvider>().refresh(),
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+                children: [
                 SectionTitle(
                   title: 'Workspace',
                   addTooltip: 'Tambah workspace',
@@ -168,6 +171,7 @@ class _WorkspaceListPageState extends State<WorkspaceListPage> {
                     ),
                   ),
               ],
+            ),
             ),
           ),
         ],
