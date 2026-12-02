@@ -55,10 +55,16 @@ class HomePage extends StatelessWidget {
             onNotificationTap: () => _openNotifications(context),
           ),
           Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-              children: [
-                TaskStatsGrid(tasks: myTasks),
+            child: RefreshIndicator(
+              onRefresh: () => context.read<ProjectProvider>().refresh(),
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                children: [
+                TaskStatsGrid(
+                  tasks: myTasks,
+                  isProjectManager: user.isProjectManager,
+                ),
                 if (user.isProjectManager && reviewTasks.isNotEmpty) ...[
                   const SizedBox(height: 20),
                   SectionTitle(
@@ -105,6 +111,7 @@ class HomePage extends StatelessWidget {
                   userId: user.id,
                 ),
               ],
+            ),
             ),
           ),
         ],

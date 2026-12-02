@@ -3,12 +3,18 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/models/models.dart';
 
-/// Empat kartu ringkasan: Dikerjakan, Draf, Selesai, Batal.
+/// Ringkasan status tugas di Beranda: 4 kartu (Dikerjakan, Draf, Selesai, Batal)
+/// untuk Project Manager, atau 2 kartu (Dikerjakan, Selesai) untuk Anggota Tim.
 class TaskStatsGrid extends StatelessWidget {
-  const TaskStatsGrid({super.key, required this.tasks});
+  const TaskStatsGrid({
+    super.key,
+    required this.tasks,
+    this.isProjectManager = true,
+  });
 
   /// Tugas yang terlihat oleh pengguna saat ini.
   final List<Task> tasks;
+  final bool isProjectManager;
 
   int _count(bool Function(TaskStatus s) test) =>
       tasks.where((t) => test(t.status)).length;
@@ -22,6 +28,30 @@ class TaskStatsGrid extends StatelessWidget {
     final draft = _count((s) => s == TaskStatus.draft);
     final done = _count((s) => s == TaskStatus.done);
     final cancelled = _count((s) => s == TaskStatus.cancelled);
+
+    if (!isProjectManager) {
+      return Row(
+        children: [
+          Expanded(
+            child: _StatCard(
+              label: 'Tugas Dikerjakan',
+              value: inProgress,
+              color: AppColors.inProgress,
+              background: AppColors.inProgressBg,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: _StatCard(
+              label: 'Selesai',
+              value: done,
+              color: AppColors.done,
+              background: AppColors.doneBg,
+            ),
+          ),
+        ],
+      );
+    }
 
     return Column(
       children: [

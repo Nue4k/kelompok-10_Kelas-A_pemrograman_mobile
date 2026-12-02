@@ -56,11 +56,11 @@ void main() {
       expect(find.text('Tugas Saya'), findsOneWidget);
       expect(find.text('Menunggu Tinjauan'), findsNothing);
 
-      // Zilfany: Pamflet (dikerjakan), Logo Paskib (review), Feeds (draf).
+      // Zilfany: Pamflet (dikerjakan), Logo Paskib (review); Draf & Batal disembunyikan.
       expect(statCard('Tugas Dikerjakan: 2'), findsOneWidget);
-      expect(statCard('Draf: 1'), findsOneWidget);
       expect(statCard('Selesai: 0'), findsOneWidget);
-      expect(statCard('Batal: 0'), findsOneWidget);
+      expect(find.text('Draf'), findsNothing);
+      expect(find.text('Batal'), findsNothing);
     });
 
     testWidgets('sheet agensi menampilkan kode bergabung untuk PM', (
