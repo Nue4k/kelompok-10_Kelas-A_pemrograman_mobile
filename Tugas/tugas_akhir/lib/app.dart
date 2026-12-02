@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'data/services/push_notification_service.dart';
+import 'data/services/quote_service.dart';
 import 'providers/project_provider.dart';
 import 'providers/session_provider.dart';
 
@@ -18,6 +19,7 @@ class CreaFlowApp extends StatefulWidget {
     this.auth,
     this.firestore,
     this.pushService,
+    this.quoteService,
   });
 
   /// Dimatikan di widget test (tidak ada akses internet).
@@ -25,6 +27,7 @@ class CreaFlowApp extends StatefulWidget {
   final FirebaseAuth? auth;
   final FirebaseFirestore? firestore;
   final PushNotificationService? pushService;
+  final QuoteService? quoteService;
 
   @override
   State<CreaFlowApp> createState() => _CreaFlowAppState();
@@ -42,6 +45,11 @@ class _CreaFlowAppState extends State<CreaFlowApp> {
       ((widget.auth != null || widget.firestore != null)
           ? PushNotificationService.noop()
           : PushNotificationService(firestore: widget.firestore));
+  late final QuoteService _quoteService =
+      widget.quoteService ??
+      ((widget.auth != null || widget.firestore != null)
+          ? QuoteService.noop()
+          : QuoteService());
 
   String? _syncedPushKey;
   String? _lastSignedInUid;
@@ -94,6 +102,7 @@ class _CreaFlowAppState extends State<CreaFlowApp> {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        Provider<QuoteService>.value(value: _quoteService),
         ChangeNotifierProvider<SessionProvider>.value(value: _session),
         ChangeNotifierProxyProvider<SessionProvider, ProjectProvider>(
           create: (_) => ProjectProvider(

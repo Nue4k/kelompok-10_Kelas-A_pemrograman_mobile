@@ -16,6 +16,7 @@ class HomeHeader extends StatelessWidget {
     required this.unreadCount,
     required this.onAgencyTap,
     required this.onNotificationTap,
+    this.quote,
   });
 
   final Agency agency;
@@ -23,6 +24,7 @@ class HomeHeader extends StatelessWidget {
   final int unreadCount;
   final VoidCallback onAgencyTap;
   final VoidCallback onNotificationTap;
+  final String? quote;
 
   @override
   Widget build(BuildContext context) {
@@ -125,7 +127,9 @@ class HomeHeader extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(right: 8),
             child: Text(
-              quoteOfTheDay(now),
+              quote ?? quoteOfTheDay(now),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: Colors.white.withValues(alpha: 0.92),
                 fontSize: 11,

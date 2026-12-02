@@ -5,8 +5,10 @@ import 'package:provider/provider.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/app_result.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/models/models.dart';
+import '../../data/services/quote_service.dart';
 import '../../providers/project_provider.dart';
 import '../../providers/session_provider.dart';
 import '../../shared/widgets/activity_tile.dart';
@@ -20,11 +22,32 @@ import 'widgets/task_stats_grid.dart';
 import 'widgets/upcoming_tasks_carousel.dart';
 
 /// Beranda: ringkasan tugas, tugas terdekat, dan aktivitas terbaru.
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
   static const _maxUpcoming = 5;
   static const _maxActivities = 5;
+
+  String? _remoteQuote;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadQuote();
+  }
+
+  Future<void> _loadQuote() async {
+    final result = await context.read<QuoteService>().fetchRandomQuote();
+    if (!mounted) return;
+    if (result case AppSuccess(:final data)) {
+      setState(() => _remoteQuote = data.formatted);
+    }
+  }
 
   void _openNotifications(BuildContext context) =>
       context.push(AppRoutes.notifications);
@@ -51,12 +74,16 @@ class HomePage extends StatelessWidget {
             agency: session.agency,
             user: user,
             unreadCount: project.unreadCountFor(user),
+            quote: _remoteQuote,
             onAgencyTap: () => showAgencyInfoSheet(context),
             onNotificationTap: () => _openNotifications(context),
           ),
           Expanded(
             child: RefreshIndicator(
-              onRefresh: () => context.read<ProjectProvider>().refresh(),
+              onRefresh: () => Future.wait([
+                context.read<ProjectProvider>().refresh(),
+                _loadQuote(),
+              ]),
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
