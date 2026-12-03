@@ -18,6 +18,10 @@ abstract final class DummyData {
     name: 'Rice Project',
     tagline: 'Agensi Kreatif',
     joinCode: 'RICE-7K2Q',
+    description:
+        'Rice Project adalah sebuah agensi kreatif yang bergerak pada bidang '
+        'Design Visual maupun Branding untuk UMKM',
+    ownerId: pmId,
   );
 
   // ---------------------------------------------------------------- Pengguna
@@ -32,24 +36,36 @@ abstract final class DummyData {
       name: 'Nadia Prameswari',
       role: UserRole.projectManager,
       jobTitle: 'Project Manager',
+      email: 'nadia@riceproject.id',
+      phone: '081234567890',
+      agencyId: 'ag-1',
     ),
     AppUser(
       id: zilfanyId,
       name: "Zilfany Nur A'Athifa",
       role: UserRole.member,
       jobTitle: 'Desainer Grafis',
+      email: 'zilfany@riceproject.id',
+      phone: '081234567891',
+      agencyId: 'ag-1',
     ),
     AppUser(
       id: tyasId,
       name: 'Tyas',
       role: UserRole.member,
       jobTitle: 'Ilustrator',
+      email: 'tyas@riceproject.id',
+      phone: '081234567892',
+      agencyId: 'ag-1',
     ),
     AppUser(
       id: rafiId,
       name: 'Rafi Ramadhan',
       role: UserRole.member,
       jobTitle: 'Video Editor',
+      email: 'rafi@riceproject.id',
+      phone: '081234567893',
+      agencyId: 'ag-1',
     ),
   ];
 
@@ -59,6 +75,7 @@ abstract final class DummyData {
       id: 'ws-rice',
       name: 'Rice Project',
       description: 'Agensi kreatif',
+      accentIndex: 0,
       accent: AppColors.workspaceAccents[0],
       createdAt: _day(-60),
     ),
@@ -66,6 +83,7 @@ abstract final class DummyData {
       id: 'ws-4am',
       name: '4am Cays',
       description: 'Cuci Sepatu',
+      accentIndex: 1,
       accent: AppColors.workspaceAccents[1],
       createdAt: _day(-40),
     ),
@@ -73,6 +91,7 @@ abstract final class DummyData {
       id: 'ws-vancastra',
       name: 'Vancastra',
       description: 'Brand fashion lokal',
+      accentIndex: 2,
       accent: AppColors.workspaceAccents[2],
       createdAt: _day(-30),
     ),
@@ -80,6 +99,7 @@ abstract final class DummyData {
       id: 'ws-paskib',
       name: 'Paskib SMAGA',
       description: 'Ekstrakurikuler sekolah',
+      accentIndex: 3,
       accent: AppColors.workspaceAccents[3],
       createdAt: _day(-20),
     ),
@@ -101,7 +121,7 @@ abstract final class DummyData {
       status: TaskStatus.inProgress,
       assigneeIds: const [zilfanyId],
       memberIds: const [tyasId],
-      progress: 0.75,
+      stage: TaskStage.review,
     ),
     Task(
       id: 't-logo-vancastra',
@@ -114,20 +134,32 @@ abstract final class DummyData {
       priority: TaskPriority.medium,
       status: TaskStatus.inProgress,
       assigneeIds: const [tyasId],
-      progress: 0.5,
+      stage: TaskStage.brief,
     ),
     Task(
       id: 't-logo-paskib',
       workspaceId: 'ws-paskib',
       title: 'Logo Paskib',
-      description: 'Logo untuk angkatan baru Paskib SMAGA.',
+      description:
+          'Pembuatan Logo Paskib untuk kegiatan Angkasa 2.0\n'
+          '\n'
+          'Bentuk utama :\n'
+          '  1. Memiliki unsur luar angkasa\n'
+          '  2. Terdapat angka VII\n'
+          '  3. Bentuk dasar huruf A\n'
+          '\n'
+          'Warna Primer : #17A1FA\n'
+          'Warna Sekunder : #1270B0\n'
+          '\n'
+          'Referensi : https://www.figma.com/design/'
+          'g3d9SKAawHJBM9bLFSeqyU/HIMIVERSE?node-id=154-6230',
       category: 'Desain Logo',
       startDate: _day(-5),
       deadline: _day(1, 14),
       priority: TaskPriority.high,
       status: TaskStatus.review,
       assigneeIds: const [zilfanyId],
-      progress: 0.9,
+      stage: TaskStage.design,
     ),
     Task(
       id: 't-feeds-4am',
@@ -141,7 +173,7 @@ abstract final class DummyData {
       status: TaskStatus.draft,
       assigneeIds: const [rafiId],
       memberIds: const [zilfanyId],
-      progress: 0.1,
+      stage: TaskStage.brief,
     ),
     Task(
       id: 't-banner-4am',
@@ -153,7 +185,7 @@ abstract final class DummyData {
       priority: TaskPriority.low,
       status: TaskStatus.done,
       assigneeIds: const [tyasId],
-      progress: 1,
+      stage: TaskStage.done,
     ),
     Task(
       id: 't-reels-rice',
@@ -165,7 +197,7 @@ abstract final class DummyData {
       priority: TaskPriority.low,
       status: TaskStatus.cancelled,
       assigneeIds: const [rafiId],
-      progress: 0.3,
+      stage: TaskStage.design,
     ),
   ];
 

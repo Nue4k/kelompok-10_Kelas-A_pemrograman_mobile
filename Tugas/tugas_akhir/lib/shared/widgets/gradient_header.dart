@@ -56,6 +56,7 @@ class GradientHeader extends StatelessWidget {
   const GradientHeader({
     super.key,
     required this.title,
+    this.subtitle,
     this.showBack = false,
     this.onBack,
     this.trailing,
@@ -63,6 +64,9 @@ class GradientHeader extends StatelessWidget {
   });
 
   final String title;
+
+  /// Teks kecil di bawah judul (misalnya nama workspace).
+  final String? subtitle;
   final bool showBack;
   final VoidCallback? onBack;
   final Widget? trailing;
@@ -74,17 +78,33 @@ class GradientHeader extends StatelessWidget {
       variant: variant,
       padding: const EdgeInsets.fromLTRB(4, 16, 4, 14),
       child: SizedBox(
-        height: 40,
+        height: subtitle == null ? 40 : 44,
         child: Stack(
           alignment: Alignment.center,
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 48),
-              child: Text(
-                title,
-                style: AppTextStyles.headerTitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    style: AppTextStyles.headerTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (subtitle != null)
+                    Text(
+                      subtitle!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white.withValues(alpha: 0.9),
+                      ),
+                    ),
+                ],
               ),
             ),
             if (showBack)

@@ -22,6 +22,23 @@ extension TaskStatusStyle on TaskStatus {
   };
 }
 
+/// Warna chip tahap pada kartu tugas (Brief, Design, Review, Selesai).
+extension TaskStageStyle on TaskStage {
+  Color get color => switch (this) {
+    TaskStage.brief => AppColors.draft,
+    TaskStage.design => AppColors.priorityMedium,
+    TaskStage.review => AppColors.cancelled,
+    TaskStage.done => AppColors.tealDark,
+  };
+
+  Color get background => switch (this) {
+    TaskStage.brief => AppColors.draftBg,
+    TaskStage.design => AppColors.priorityMediumBg,
+    TaskStage.review => AppColors.cancelledBg,
+    TaskStage.done => const Color(0xFFE6FAF7),
+  };
+}
+
 /// Warna untuk setiap tingkat prioritas.
 extension TaskPriorityStyle on TaskPriority {
   Color get color => switch (this) {

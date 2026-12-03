@@ -37,6 +37,15 @@ abstract final class AppFormatters {
     return date(d);
   }
 
+  /// Versi singkat untuk kartu progres: "baru", "2 mnt", "3 jam", "2 hr".
+  static String relativeShort(DateTime d, {DateTime? now}) {
+    final diff = (now ?? DateTime.now()).difference(d);
+    if (diff.isNegative || diff.inMinutes < 1) return 'baru';
+    if (diff.inMinutes < 60) return '${diff.inMinutes} mnt';
+    if (diff.inHours < 24) return '${diff.inHours} jam';
+    return '${diff.inDays} hr';
+  }
+
   /// "75%"
   static String percent(double value) =>
       '${(value.clamp(0, 1) * 100).round()}%';

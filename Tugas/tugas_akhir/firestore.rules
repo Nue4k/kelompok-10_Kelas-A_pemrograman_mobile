@@ -1,0 +1,143 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function hasProfile() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function me() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function inAgency(agencyId) {
+      return hasProfile() && me().agencyId == agencyId;
+    }
+
+    function isPm(agencyId) {
+      return inAgency(agencyId) && me().role == 'pm';
+    }
+
+    // ------------------------------------------------------------------ Users
+    match /users/{uid} {
+      // User boleh membaca dokumennya sendiri meski belum ada (saat registrasi/login awal),
+      // atau membaca anggota lain dalam agensi yang sama.
+      allow get, list: if signedIn() && (
+        request.auth.uid == uid
+        || (hasProfile() && me().agencyId == resource.data.agencyId)
+      );
+
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.role in ['pm', 'member']
+        && request.resource.data.agencyId is string
+        && request.resource.data.agencyId.size() > 0
+        && (
+          (request.resource.data.role == 'pm'
+            && getAfter(/databases/$(database)/documents/agencies/$(request.resource.data.agencyId)).data.ownerId == uid)
+          || (request.resource.data.role == 'member'
+            && exists(/databases/$(database)/documents/agencies/$(request.resource.data.agencyId)))
+        );
+
+      // Anti-eskalasi role & pindah agensi: role, agencyId, dan email tidak boleh diubah.
+      allow update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.agencyId == resource.data.agencyId
+        && request.resource.data.email == resource.data.email;
+
+      allow delete: if false;
+    }
+
+    // ------------------------------------------------------------- Join Codes
+    match /joinCodes/{code} {
+      // Boleh dicek satuan sebelum login di halaman Gabung dengan Agensi,
+      // namun list dilarang agar kode agensi tidak bisa dienumerasi.
+      allow get: if true;
+      allow list: if false;
+
+      allow create: if signedIn()
+        && request.resource.data.agencyId is string
+        && request.resource.data.agencyId.size() > 0
+        && !exists(/databases/$(database)/documents/joinCodes/$(code))
+        && getAfter(/databases/$(database)/documents/agencies/$(request.resource.data.agencyId)).data.ownerId == request.auth.uid;
+
+      allow update, delete: if false;
+    }
+
+    // --------------------------------------------------------------- Agencies
+    match /agencies/{agencyId} {
+      allow get: if signedIn()
+        && (inAgency(agencyId) || resource.data.ownerId == request.auth.uid);
+      allow list: if false;
+
+      allow create: if signedIn()
+        && request.resource.data.ownerId == request.auth.uid;
+
+      allow update: if isPm(agencyId)
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.joinCode == resource.data.joinCode;
+
+      allow delete: if false;
+
+      // ---------------------------------------------------------- Workspaces
+      match /workspaces/{wsId} {
+        allow read: if inAgency(agencyId);
+        allow create, update, delete: if isPm(agencyId);
+      }
+
+      // --------------------------------------------------------------- Tasks
+      match /tasks/{taskId} {
+        allow read: if isPm(agencyId)
+          || (inAgency(agencyId) && request.auth.uid in resource.data.involvedIds);
+
+        allow create: if isPm(agencyId);
+
+        // PM bebas mengubah task; anggota terlibat hanya boleh mengirim progres ke status 'review'.
+        allow update: if isPm(agencyId)
+          || (inAgency(agencyId)
+            && request.auth.uid in resource.data.involvedIds
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'stage', 'updatedAt'])
+            && request.resource.data.status == 'review');
+
+        allow delete: if isPm(agencyId);
+      }
+
+      // --------------------------------------------------------- Submissions
+      match /submissions/{subId} {
+        allow read: if isPm(agencyId)
+          || (inAgency(agencyId) && request.auth.uid in resource.data.involvedIds);
+
+        allow create: if inAgency(agencyId)
+          && request.auth.uid in request.resource.data.involvedIds
+          && request.resource.data.authorId == request.auth.uid
+          && request.resource.data.reviewStatus == 'pending';
+
+        allow update: if isPm(agencyId);
+        allow delete: if false;
+      }
+
+      // ---------------------------------------------------------- Activities
+      match /activities/{actId} {
+        allow read: if isPm(agencyId)
+          || (inAgency(agencyId)
+            && (request.auth.uid in resource.data.visibleTo || 'all' in resource.data.visibleTo));
+
+        allow create: if inAgency(agencyId)
+          && request.resource.data.actorId == request.auth.uid;
+
+        allow update: if inAgency(agencyId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readBy'])
+          && request.resource.data.readBy is list
+          && request.resource.data.readBy.hasAll(resource.data.readBy);
+
+        allow delete: if false;
+      }
+    }
+  }
+}

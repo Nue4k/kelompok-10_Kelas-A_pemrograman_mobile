@@ -13,7 +13,7 @@ class MainShell extends StatelessWidget {
   static const _items = [
     (icon: Icons.home_rounded, label: 'Beranda'),
     (icon: Icons.work_rounded, label: 'Workspace'),
-    (icon: Icons.groups_rounded, label: 'Tim'),
+    (icon: Icons.groups_rounded, label: 'Profil'),
   ];
 
   void _onTap(int index) {
